@@ -47,7 +47,7 @@ nav a:focus-visible,.shot:focus-visible,.groups button:focus-visible,.pager butt
 .cap p{margin:0;min-width:0}
 .shot{all:unset;cursor:zoom-in;display:block;aspect-ratio:1/1;max-width:100%;border-radius:12px;overflow:hidden;
   border:1px solid var(--line);position:relative}
-.shot.o{background:var(--orig)}.shot.n{background:var(--new)}
+.shot.o{background:var(--orig)}.shot.n{background:var(--new)}.shot.n.plain{background:#FFFFFF}
 .shot img{width:100%;height:100%;object-fit:contain;display:block}
 .sp{width:100%;height:100%;background-repeat:no-repeat;background-size:100% auto}
 .tag{position:absolute;left:8px;bottom:8px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;
@@ -57,7 +57,7 @@ nav a:focus-visible,.shot:focus-visible,.groups button:focus-visible,.pager butt
 #zoom .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(1400px,100%)}
 #zoom .z{width:100%;aspect-ratio:1/1;max-width:100%;border-radius:10px;overflow:hidden}
 #zoom .z img{width:100%;height:100%;object-fit:contain;display:block}
-#zoom .o{background:#fff}#zoom .n{background:#FBF7EF}
+#zoom .o{background:#fff}#zoom .n{background:#FBF7EF}#zoom .n.plain{background:#fff}
 @media (max-width:560px){.step{gap:8px}.shot{border-radius:8px}.tag{font-size:10px;left:5px;bottom:5px}
   #zoom .pair{grid-template-columns:1fr;width:min(70vh,100%)}}
 @media (prefers-reduced-motion:no-preference){.shot img,.shot .sp{transition:transform .2s}.shot:hover img,.shot:hover .sp{transform:scale(1.02)}}
@@ -101,7 +101,7 @@ function render(){
   list.innerHTML = m.steps.map(s => `<section class="step" id="${m.slug}-${s.n}">
       <div class="cap"><span class="num">${s.n}</span><p>${s.t}</p></div>
       <button class="shot o" data-n="${s.n}" aria-label="Phóng to bước ${s.n}">${pic(m,s,'o')}<span class="tag">Gốc</span></button>
-      <button class="shot n" data-n="${s.n}" aria-label="Phóng to bước ${s.n}">${pic(m,s,'n')}<span class="tag">Vẽ lại</span></button>
+      <button class="shot n${m.group==='kirigami'?' plain':''}" data-n="${s.n}" aria-label="Phóng to bước ${s.n}">${pic(m,s,'n')}<span class="tag">Vẽ lại</span></button>
     </section>`).join('');
   const k = ms.indexOf(m), prev = ms[k-1], next = ms[k+1];
   pager.innerHTML = `<button type="button" ${prev?`data-go="${prev.slug}"`:'disabled'}>← ${prev?prev.name:''}</button><span>${k+1} / ${ms.length}</span><button type="button" ${next?`data-go="${next.slug}"`:'disabled'}>${next?next.name:''} →</button>`;
@@ -113,7 +113,7 @@ pager.addEventListener('click', e => { const b = e.target.closest('[data-go]'); 
 list.addEventListener('click', e => {
   const b = e.target.closest('.shot'); if (!b) return;
   const m = render.m, s = m.steps.find(x => String(x.n) === b.dataset.n);
-  zoom.innerHTML = `<div class="pair"><div class="z o">${pic(m,s,'o')}</div><div class="z n">${pic(m,s,'n')}</div></div>`;
+  zoom.innerHTML = `<div class="pair"><div class="z o">${pic(m,s,'o')}</div><div class="z n${m.group==='kirigami'?' plain':''}">${pic(m,s,'n')}</div></div>`;
   zoom.hidden = false;
 });
 zoom.addEventListener('click', () => { zoom.hidden = true; });

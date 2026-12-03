@@ -31,7 +31,7 @@ def build(name, steps_filter=None, png_only=False):
             continue
         fn = os.path.join(svgd, f'{name}_step_{n:02d}.svg')
         with open(fn, 'w') as f:
-            f.write(svg_doc(bodies[n], n, spec['accent']))
+            f.write(svg_doc(bodies[n], n, spec['accent'], plain=spec.get('plain', False)))
         files.append(fn)
     tmp = tempfile.mkdtemp()
     subprocess.run(['node', os.path.join(HERE, 'render.js'), tmp, '1600', *files], check=True)

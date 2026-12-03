@@ -334,8 +334,8 @@ MODELS = {
     'cicada': dict(figs=insects.cicada, accent=insects.CIC, desc=insects.CIC_DESC),
     'ladybug': dict(figs=insects.ladybug, accent=insects.LDB, desc=insects.LDB_DESC),
     'mantis': dict(figs=insects.mantis, accent=insects.MNT, desc=insects.MNT_DESC),
-    'double_sakura': dict(figs=kirigami.double_sakura, accent=kirigami.SAK, desc=kirigami.SAK_DESC),
-    'directions': dict(figs=kirigami.directions, accent='#6B7280', desc=kirigami.DIR_DESC),
+    'double_sakura': dict(figs=kirigami.double_sakura, plain=True, accent=kirigami.SAK, desc=kirigami.SAK_DESC),
+    'directions': dict(figs=kirigami.directions, plain=True, accent='#6B7280', desc=kirigami.DIR_DESC),
 }
 import kirigami2
 kirigami2.register(MODELS)

@@ -82,7 +82,13 @@ DEFS = f'''
 </defs>'''
 
 
-def svg_doc(body, step, accent):
+def svg_doc(body, step, accent, plain=False):
+    if plain:   # white page, the model only: no cream ground, no step badge, no ground shadow
+        import re
+        body = re.sub(r'<ellipse [^>]*filter="url\(#blur8\)"/>', '', body.replace(BG, '#FFFFFF'))
+        body = re.sub(r'<rect [^>]*fill="#ECE8DE"[^>]*/>', '', body)     # photo card behind redrawn photos
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {W}" width="{W}" height="{W}">'
+                f'{DEFS}<rect width="{W}" height="{W}" fill="#FFFFFF"/>{body}</svg>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {W}" width="{W}" height="{W}">'
             f'{DEFS}<rect width="{W}" height="{W}" fill="{BG}"/>'
             f'{body}{badge(step, accent)}</svg>')

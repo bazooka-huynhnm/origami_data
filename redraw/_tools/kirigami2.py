@@ -504,9 +504,9 @@ def desc(key):
 
 def register(models):
     for key, (en, vi, ser, col, kw) in MODELS.items():
-        models[key] = dict(figs=(lambda k=key: build(k)), accent=col, desc=desc(key), name=en)
+        models[key] = dict(figs=(lambda k=key: build(k)), accent=col, desc=desc(key), name=en, plain=True)
     for key, (en, fn, col, d) in UNIQUE.items():
-        models[key] = dict(figs=fn, accent=col, desc=d, name=en)
+        models[key] = dict(figs=fn, accent=col, desc=d, name=en, plain=True)
 
 
 # ---------------------------------------------------------------------------- shared helpers for the 900px series

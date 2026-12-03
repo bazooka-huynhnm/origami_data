@@ -25,7 +25,7 @@ for m in order:
     st = json.load(open(f'{NEW}/{m}/steps.json'))
     n = len(st)
     for col, path, bg in (('o', lambda i: f'{SRC}/{m}_{i}.webp', (255, 255, 255, 255)),
-                          ('n', lambda i: f'{NEW}/{m}/{m}_step_{i:02d}.webp', (251, 247, 239, 255))):
+                          ('n', lambda i: f'{NEW}/{m}/{m}_step_{i:02d}.webp', (255, 255, 255, 255))):
         c = min(C, 16383 // n)                 # WebP height limit
         S = Image.new('RGB', (c, c * n))
         for i in range(1, n + 1):
