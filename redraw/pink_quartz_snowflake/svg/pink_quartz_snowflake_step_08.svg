@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+<defs>
+  <!-- paper fibre: feTurbulence + feColorMatrix, ~10-20% -->
+  <filter id="tex" filterUnits="userSpaceOnUse" x="0" y="0" width="800" height="800" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="11" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.32 0 0 0 -0.15" result="dk"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.5 0 0 0 0.27" result="lt"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.05 0.9" numOctaves="2" seed="4" result="f"/>
+    <feColorMatrix in="f" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.3 0 0 0 -0.13" result="fib"/>
+    <feMerge result="grain"><feMergeNode in="dk"/><feMergeNode in="lt"/><feMergeNode in="fib"/></feMerge>
+    <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g2"/></feMerge>
+  </filter>
+  <!-- soft shadow where paper layers overlap -->
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feDropShadow dx="1.2" dy="2.2" stdDeviation="2.6" flood-color="#3A2A18" flood-opacity="0.22"/>
+  </filter>
+  <filter id="shs" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feDropShadow dx="0.6" dy="1.4" stdDeviation="2" flood-color="#2A1E10" flood-opacity="0.18"/>
+  </filter>
+  <filter id="blur8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs><rect width="800" height="800" fill="#FBF7EF"/><g filter="url(#tex)"><path d="M479.0,758.0 L475.4,756.3 L459.5,731.3 L417.8,662.2 L412.6,650.1 L414.1,644.6 L417.1,639.8 L447.5,598.2 L454.3,588.3 L454.6,586.5 L383.9,524.4 L377.7,516.8 L374.3,507.7 L375.3,504.7 L378.6,500.5 L379.1,494.3 L381.5,493.1 L386.3,492.6 L392.1,488.3 L446.9,433.5 L448.4,430.2 L448.0,428.4 L413.0,396.0 L395.4,381.0 L307.6,380.8 L303.9,380.0 L300.3,376.4 L299.2,373.2 L283.2,348.4 L275.8,332.0 L279.0,324.8 L293.0,304.0 L297.3,299.3 L300.9,298.4 L390.0,299.6 L400.3,298.8 L457.8,259.6 L460.9,256.5 L462.4,253.3 L461.8,175.1 L463.2,169.7 L468.5,164.8 L505.9,138.8 L515.8,130.3 L520.8,128.0 L523.3,129.0 L524.2,132.1 L524.1,312.7 L522.3,316.9 L516.8,321.7 L477.7,346.6 L472.3,352.0 L481.5,361.4 L490.5,368.2 L514.5,389.0 L521.1,401.1 L522.3,425.9 L522.3,451.4 L521.7,467.1 L520.5,473.2 L482.1,506.9 L480.1,510.2 L485.7,517.7 L505.1,535.8 L511.1,538.0 L512.4,541.8 L520.3,551.4 L524.0,560.4 L524.2,625.9 L521.1,686.5 L519.7,698.0 L482.2,756.1 L479.0,758.0 Z" fill="#EE86BC" stroke="#5A2A44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd"/></g><path d="M337.9,518.6 Q263.4,485.1 188.9,526.0" fill="none" stroke="#FFFDF8" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/><path d="M337.9,518.6 Q263.4,485.1 188.9,526.0" fill="none" stroke="#1E2433" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" /><polygon points="188.9,526.0 198.4,512.2 198.6,520.7 205.7,525.4" fill="#FFFDF8" stroke="#FFFDF8" stroke-width="4" stroke-linejoin="round" /><polygon points="188.9,526.0 198.4,512.2 198.6,520.7 205.7,525.4" fill="#1E2433" stroke="#1E2433" stroke-width="1" stroke-linejoin="round" /><path d="M462.1,528.5 Q536.6,496.3 611.1,533.5" fill="none" stroke="#FFFDF8" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/><path d="M462.1,528.5 Q536.6,496.3 611.1,533.5" fill="none" stroke="#1E2433" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" /><polygon points="611.1,533.5 594.3,533.5 601.2,528.6 601.0,520.1" fill="#FFFDF8" stroke="#FFFDF8" stroke-width="4" stroke-linejoin="round" /><polygon points="611.1,533.5 594.3,533.5 601.2,528.6 601.0,520.1" fill="#1E2433" stroke="#1E2433" stroke-width="1" stroke-linejoin="round" /><g><rect x="34" y="34" width="92" height="66" rx="18" fill="#1E2433"/><rect x="34" y="88" width="92" height="12" rx="6" fill="#EE86BC"/><rect x="34" y="82" width="92" height="12" fill="#1E2433"/><text x="80" y="80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="40" fill="#FBF7EF">8</text></g></svg>

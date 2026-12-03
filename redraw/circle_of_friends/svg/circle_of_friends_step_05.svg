@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+<defs>
+  <!-- paper fibre: feTurbulence + feColorMatrix, ~10-20% -->
+  <filter id="tex" filterUnits="userSpaceOnUse" x="0" y="0" width="800" height="800" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="11" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.32 0 0 0 -0.15" result="dk"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.5 0 0 0 0.27" result="lt"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.05 0.9" numOctaves="2" seed="4" result="f"/>
+    <feColorMatrix in="f" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.3 0 0 0 -0.13" result="fib"/>
+    <feMerge result="grain"><feMergeNode in="dk"/><feMergeNode in="lt"/><feMergeNode in="fib"/></feMerge>
+    <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g2"/></feMerge>
+  </filter>
+  <!-- soft shadow where paper layers overlap -->
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feDropShadow dx="1.2" dy="2.2" stdDeviation="2.6" flood-color="#3A2A18" flood-opacity="0.22"/>
+  </filter>
+  <filter id="shs" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feDropShadow dx="0.6" dy="1.4" stdDeviation="2" flood-color="#2A1E10" flood-opacity="0.18"/>
+  </filter>
+  <filter id="blur8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs><rect width="800" height="800" fill="#FBF7EF"/><g filter="url(#tex)"><polygon points="416.0,758.0 292.8,298.3 584.3,130.0" fill="#B5B4B9" stroke="#3A3A3B" stroke-width="1.9" stroke-linejoin="round" filter="url(#sh)"/><polygon points="416.0,758.0 539.2,298.3 244.3,128.0" fill="#C9C8CE" stroke="#3A3A3B" stroke-width="1.9" stroke-linejoin="round" filter="url(#sh)"/></g><line x1="172.1" y1="298.3" x2="671.8" y2="298.3" stroke="#55524C" stroke-width="2.4" stroke-dasharray="9 7" stroke-linecap="round"/><g transform="translate(128.2 274.3) rotate(10) scale(1.9)"><circle cx="-14" cy="-7" r="7" fill="#FBF7EF" stroke="#1E2433" stroke-width="2.6"/><circle cx="-14" cy="7" r="7" fill="#FBF7EF" stroke="#1E2433" stroke-width="2.6"/><path d="M-8,-4 L16,6 M-8,4 L16,-6" stroke="#1E2433" stroke-width="3" stroke-linecap="round"/></g><g><rect x="34" y="34" width="92" height="66" rx="18" fill="#1E2433"/><rect x="34" y="88" width="92" height="12" rx="6" fill="#98CDEE"/><rect x="34" y="82" width="92" height="12" fill="#1E2433"/><text x="80" y="80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="40" fill="#FBF7EF">5</text></g></svg>

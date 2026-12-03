@@ -1,0 +1,92 @@
+<title>Origami 3D Redraw</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky model switcher, then one row per step: number + caption, original | redraw side by side */
+:root{
+  --bg:#F3F1EC; --surface:#FFFFFF; --fg:#1E2433; --muted:#626a78; --line:#DEDAD1;
+  --accent:#C9302C; --chip:#E9E5DC; --new:#FBF7EF;
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#16181D; --surface:#1F232B; --fg:#ECE8E0; --muted:#A3A9B5; --line:#30353F;
+  --accent:#F0625B; --chip:#2A2F39; --new:#FBF7EF; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16181D; --surface:#1F232B; --fg:#ECE8E0; --muted:#A3A9B5; --line:#30353F;
+  --accent:#F0625B; --chip:#2A2F39; --new:#FBF7EF; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header h1{font-size:clamp(22px,4vw,30px);margin:8px 0 4px;text-wrap:balance;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);max-width:68ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);
+  display:flex;gap:8px;flex-wrap:wrap;padding:14px 0 12px;border-bottom:1px solid var(--line);margin-top:16px}
+nav a{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--chip);
+  color:var(--fg);text-decoration:none;font-weight:600;font-size:14px}
+nav a .c{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+nav a[aria-current="page"]{background:var(--fg);color:var(--bg)}
+nav a[aria-current="page"] .c{color:var(--bg);opacity:.7}
+nav a:focus-visible,.shot:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.colhead{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px;color:var(--muted);
+  font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.step{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.cap{grid-column:1/-1;display:flex;gap:12px;align-items:baseline;min-width:0}
+.num{flex:none;min-width:2.2em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;
+  background:var(--fg);color:var(--bg);border-radius:8px;padding:2px 8px;font-size:14px}
+.cap p{margin:0;min-width:0}
+.shot{all:unset;cursor:zoom-in;display:block;aspect-ratio:1/1;max-width:100%;border-radius:12px;overflow:hidden;
+  border:1px solid var(--line);position:relative}
+.shot.o{background:#fff}.shot.n{background:var(--new)}
+.shot img{width:100%;height:100%;object-fit:contain;display:block}
+.tag{position:absolute;left:8px;bottom:8px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;
+  background:rgba(30,36,51,.78);color:#fff;letter-spacing:.03em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;color:var(--muted);font-size:13px}
+#zoom{position:fixed;inset:0;z-index:20;background:rgba(10,12,16,.88);display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));cursor:zoom-out}
+#zoom .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(1400px,100%)}
+#zoom img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:10px}
+#zoom .o{background:#fff}#zoom .n{background:#FBF7EF}
+@media (max-width:560px){.step{gap:8px}.shot{border-radius:8px}.tag{font-size:10px;left:5px;bottom:5px}
+  #zoom .pair{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.shot img{transition:transform .2s}.shot:hover img{transform:scale(1.02)}}
+</style>
+<div class="wrap">
+  <header>
+    <h1>Origami – ảnh gốc và bản vẽ lại</h1>
+    <p>Mỗi hàng là một bước: ảnh gốc bên trái, ảnh vẽ lại bên phải. Chọn mẫu ở thanh bên dưới, bấm vào ảnh để phóng to cả cặp.</p>
+    <div class="legend"><span>— — — gấp thung lũng</span><span>— · — · gấp núi</span><span>Mũi tên đầu đặc: gấp ra trước</span><span>Mũi tên đầu rỗng: gấp ra sau</span><span>Hai mũi tên song song: gấp rồi mở ra</span><span>Mũi tên vòng: lật mặt</span><span>Mũi tên khối rỗng: kết quả / ấn vào</span><span>Kirigami: phần xám là phần cắt bỏ</span></div>
+  </header>
+  <nav id="tabs" aria-label="Chọn mẫu"></nav>
+  <div class="colhead"><span>Ảnh gốc</span><span>Vẽ lại</span></div>
+  <main id="list"></main>
+</div>
+<div id="zoom" hidden></div>
+<script>
+const MODELS = [{"key": "pokeball_3d", "name": "Pokeball 3D", "slug": "pokeball-3d", "steps": [{"n": 1, "t": "Giấy chữ nhật, mặt trắng hướng lên. Gấp thung lũng theo đường ngang giữa: gập nửa trên xuống nửa dưới."}, {"n": 2, "t": "Dải giấy 2 lớp (mép gấp ở trên), thấy mặt màu. Gấp đôi theo đường dọc giữa rồi mở ra để lấy nếp."}, {"n": 3, "t": "Gấp thung lũng hai nửa trên xuống theo 2 đường chéo 45° xuất phát từ điểm giữa mép trên."}, {"n": 4, "t": "Được hình ngôi nhà: tam giác ở trên, 2 vạt chữ nhật bên dưới. Lật mặt sau."}, {"n": 5, "t": "Mặt sau: gấp thung lũng 2 góc dưới phía ngoài của 2 vạt lên theo đường chéo."}, {"n": 6, "t": "Gấp thung lũng 2 vạt dưới lên trên theo cạnh đáy của tam giác."}, {"n": 7, "t": "Gấp đôi theo đường giữa (gấp thung lũng), đưa nửa phải sang trái."}, {"n": 8, "t": "Xong 1 mảnh ghép tam giác: 2 mũi nhọn ở một đầu, 2 túi ở đầu kia. Gấp đủ số mảnh cần dùng."}, {"n": 9, "t": "Ghép mảnh: cắm 2 mũi của mỗi mảnh vào 2 túi của 2 mảnh hàng dưới, so le nhau như xếp gạch."}, {"n": 10, "t": "Tiếp tục ghép thành chuỗi 2 hàng cong dần thành vòng cung."}, {"n": 11, "t": "Nối kín chuỗi thành vòng tròn (2 hàng), mũi nhọn hướng ra ngoài."}, {"n": 12, "t": "Thêm các hàng trắng tiếp theo, vòng tròn lớn dần thành đế."}, {"n": 13, "t": "Đẩy vòng thành hình chén; hàng trên cùng gắn 2 mảnh đen sát nhau (chỗ sẽ làm nút bấm)."}, {"n": 14, "t": "Hàng kế tiếp: gắn đen – trắng – đen, mảnh trắng nằm giữa 2 mảnh đen phía dưới."}, {"n": 15, "t": "Gắn thêm 2 mảnh đen phía trên ôm lấy mảnh trắng (nút bấm)."}, {"n": 16, "t": "Nhìn chính diện: nút trắng được bao quanh bởi các mảnh đen."}, {"n": 17, "t": "Hoàn thành hàng đen vòng quanh quả bóng (giữ mảnh trắng ở giữa)."}, {"n": 18, "t": "Hàng tiếp theo dùng mảnh đỏ, riêng 2 mảnh phía trên nút vẫn là đen."}, {"n": 19, "t": "Thêm các hàng đỏ, thu nhỏ dần miệng để bo tròn quả bóng."}, {"n": 20, "t": "Hoàn thành Pokeball: nửa trên đỏ, đai đen, nút trắng, nửa dưới trắng."}]}, {"key": "spider_3d", "name": "Spider 3D", "slug": "spider-3d", "steps": [{"n": 1, "t": "Giấy chữ nhật, mặt trắng hướng lên. Gấp thung lũng theo đường ngang giữa: gập nửa trên xuống nửa dưới."}, {"n": 2, "t": "Dải giấy 2 lớp (mép gấp ở trên), thấy mặt màu. Gấp đôi theo đường dọc giữa rồi mở ra để lấy nếp."}, {"n": 3, "t": "Gấp thung lũng hai nửa trên xuống theo 2 đường chéo 45° xuất phát từ điểm giữa mép trên."}, {"n": 4, "t": "Được hình ngôi nhà: tam giác ở trên, 2 vạt chữ nhật bên dưới. Lật mặt sau."}, {"n": 5, "t": "Mặt sau: gấp thung lũng 2 góc dưới phía ngoài của 2 vạt lên theo đường chéo."}, {"n": 6, "t": "Gấp thung lũng 2 vạt dưới lên trên theo cạnh đáy của tam giác."}, {"n": 7, "t": "Gấp đôi theo đường giữa (gấp thung lũng), đưa nửa phải sang trái."}, {"n": 8, "t": "Xong 1 mảnh ghép tam giác: 2 mũi nhọn ở một đầu, 2 túi ở đầu kia. Gấp đủ số mảnh cần dùng."}, {"n": 9, "t": "Ghép các mảnh đen thành chuỗi: 2 mũi của mảnh trên cắm vào túi của 2 mảnh dưới."}, {"n": 10, "t": "Nối thành vòng nhỏ đầu tiên, các mũi xoè ra như chong chóng."}, {"n": 11, "t": "Thêm hàng: vòng lớn dần, mũi nhọn hướng ra ngoài."}, {"n": 12, "t": "Tiếp tục thêm hàng đen, vòng tròn rộng ra."}, {"n": 13, "t": "Đủ số hàng cho đáy bụng nhện, vòng tròn lớn dày đặc."}, {"n": 14, "t": "Dựng thành hình chén; các hàng trên ở mặt trước dùng mảnh đỏ (nửa hình đồng hồ cát)."}, {"n": 15, "t": "Hoàn thành phần bụng hình bầu dục, hoa văn đỏ hình đồng hồ cát ở mặt trên."}, {"n": 16, "t": "Ghép phần đầu nhỏ hơn nối vào phía trước bụng, đầu có các mũi nhọn làm răng nanh."}, {"n": 17, "t": "Nhìn nghiêng: thân gồm bụng lớn và đầu thon nhọn phía trước."}, {"n": 18, "t": "Ghép 8 chân: mỗi chân là một chuỗi mảnh xếp chồng, uốn cong."}, {"n": 19, "t": "Gắn 4 chân mỗi bên vào phần đầu – ngực."}, {"n": 20, "t": "Hoàn thành nhện góa phụ đen với hoa văn đồng hồ cát đỏ."}]}, {"key": "bee", "name": "Bee", "slug": "bee", "steps": [{"n": 1, "t": "Giấy vuông 210×210 mm, mặt trắng lên (mặt kia vàng). Gấp đôi theo 2 đường chéo rồi mở ra."}, {"n": 2, "t": "Gấp thung lũng góc trên xuống chạm điểm đánh dấu, hơi quá tâm một chút."}, {"n": 3, "t": "Gấp núi hai bên ra sau theo đường song song mép trên, mép gấp gặp nhau ở đường giữa → được hình vuông nhỏ hơn."}, {"n": 4, "t": "Gấp hai bên vào theo đường chấm rồi mở ra để lấy nếp."}, {"n": 5, "t": "Gấp lại theo nếp vừa tạo, kéo góc dưới ra ngoài thành 2 cánh nhỏ; gấp thung lũng đầu nhọn màu vàng xuống."}, {"n": 6, "t": "Lật mặt sau."}, {"n": 7, "t": "Được thân ong: đầu và bụng màu vàng, hai cánh trắng. Tô màu theo hình bước sau."}, {"n": 8, "t": "Vẽ sọc đen ở bụng, vân trên cánh và dán mắt."}, {"n": 9, "t": "Hoàn thành con ong."}]}, {"key": "beetle", "name": "Beetle", "slug": "beetle", "steps": [{"n": 1, "t": "Giấy vuông 210×210 mm, mặt xám lên. Gấp đôi theo 2 đường chéo rồi mở ra."}, {"n": 2, "t": "Gấp hai góc trái, phải vào chạm điểm đánh dấu trên đường giữa rồi mở ra (lấy nếp hình diều)."}, {"n": 3, "t": "Gấp thung lũng góc dưới lên theo đường nối hai đầu nếp hình diều."}, {"n": 4, "t": "Gấp đỉnh trên xuống chạm điểm đánh dấu. Sau đó gấp núi hai bên ra sau theo đường chấm."}, {"n": 5, "t": "Gấp hai góc dưới vào trong theo đường chấm. Cắt 2 đường song song để tạo râu, dựng râu lên."}, {"n": 6, "t": "Lật mặt sau; gấp núi 4 góc nhỏ ra sau để bo tròn thân."}, {"n": 7, "t": "Vẽ mắt, uốn cong râu."}, {"n": 8, "t": "Hoàn thành con bọ cánh cứng."}]}, {"key": "caterpillar", "name": "Caterpillar", "slug": "caterpillar", "steps": [{"n": 1, "t": "Giấy vuông 210×210 mm, mặt trắng lên. Gấp đôi theo đường chéo: góc trên xuống góc dưới."}, {"n": 2, "t": "Gấp thung lũng hai góc bên lên theo đường chấm, mép trùng đường giữa → hình cánh diều."}, {"n": 3, "t": "Gấp mũi dưới lên theo đường ngang; sau đó gấp đỉnh trên xuống theo đường chấm."}, {"n": 4, "t": "Gấp hai bên vào theo đường chấm; rồi gấp hai vạt trên chéo xuống ra ngoài."}, {"n": 5, "t": "Gấp xếp ly (gấp ngọn sóng) phần thân theo các cặp đường chấm, từ dưới lên."}, {"n": 6, "t": "Lật mặt sau; gấp núi theo đường giữa, hai bên vòng ra sau để thân phồng lên."}, {"n": 7, "t": "Dán mắt, chỉnh dáng sâu bướm."}, {"n": 8, "t": "Hoàn thành con sâu bướm."}]}, {"key": "cicada", "name": "Cicada", "slug": "cicada", "steps": [{"n": 1, "t": "Giấy vuông 210×210 mm, mặt trắng lên. Gấp đôi theo đường chéo dọc rồi mở ra."}, {"n": 2, "t": "Gấp đôi theo đường chéo ngang: góc trên xuống góc dưới."}, {"n": 3, "t": "Gấp hai góc trên xuống chạm góc dưới (được hình vuông). Gấp xếp ly nhỏ ở phần trên theo 2 đường chấm."}, {"n": 4, "t": "Gấp núi đỉnh nhọn ra sau; gấp núi hai bên ra sau theo đường chấm."}, {"n": 5, "t": "Gấp núi hai mũi nhọn ở đáy ra sau."}, {"n": 6, "t": "Vẽ hoặc dán mắt."}, {"n": 7, "t": "Hoàn thành con ve sầu."}]}, {"key": "ladybug", "name": "Ladybug", "slug": "ladybug", "steps": [{"n": 1, "t": "Giấy vuông 210×210 mm, mặt đỏ lên. Gấp đôi theo 2 đường chéo rồi mở ra."}, {"n": 2, "t": "Chia đường chéo dọc làm 3 phần bằng nhau; gấp góc trên xuống tới vạch 2/3."}, {"n": 3, "t": "Gấp mũi trắng lên ở vạch chia; rồi gấp núi phần đầu trắng ra sau theo đường chấm."}, {"n": 4, "t": "Gấp núi hai góc trên ra sau; tiếp tục gấp núi hai bên và góc dưới ra sau → hình bát giác."}, {"n": 5, "t": "Gấp đôi theo đường chéo, để hai nửa lưng hơi mở thành hình khối."}, {"n": 6, "t": "Vẽ chấm đen trên lưng và dán mắt."}, {"n": 7, "t": "Hoàn thành con bọ rùa."}]}, {"key": "mantis", "name": "Mantis", "slug": "mantis", "steps": [{"n": 1, "t": "Giấy vuông 210×210 mm, mặt trắng lên. Gấp đôi theo đường chéo dọc rồi mở ra."}, {"n": 2, "t": "Gấp đôi theo đường chéo ngang: góc trên xuống góc dưới."}, {"n": 3, "t": "Gấp đôi tam giác (góc phải sang góc trái). Mở túi và ép dẹt lớp trên thành hình vuông."}, {"n": 4, "t": "Lật mặt sau; mở túi và ép dẹt bên này tương tự → được hình vuông nhiều lớp (đế vuông)."}, {"n": 5, "t": "Gấp hai cạnh dưới vào đường giữa và gấp góc trên xuống, rồi mở ra để lấy nếp."}, {"n": 6, "t": "Gấp cánh hoa: nâng lớp trên ở góc dưới lên theo nếp, hai bên ép vào giữa."}, {"n": 7, "t": "Lật mặt sau, gấp cánh hoa tương tự cho mặt này."}, {"n": 8, "t": "Gấp hai cạnh dưới vào giữa (cả hai mặt); gấp núi hai góc nhỏ ra sau."}, {"n": 9, "t": "Gấp đầu nhọn trên xuống; gấp núi hai bên ra sau cho thon; gấp xếp ly nhỏ làm đầu."}, {"n": 10, "t": "Lật mặt sau, cắt đôi phần dưới làm 4 chân sau; gấp hai vạt lên làm chân trước."}, {"n": 11, "t": "Gấp đôi thân theo chiều dọc ra sau → nhìn nghiêng."}, {"n": 12, "t": "Gấp lật vào trong để tạo khớp chân; dán mắt là xong con bọ ngựa."}]}, {"key": "double_sakura", "name": "Double Sakura", "slug": "double-sakura", "steps": [{"n": 1, "t": "Giấy vuông một màu. Gấp đôi theo đường chéo: nửa dưới lên trên → tam giác."}, {"n": 2, "t": "Gấp đôi tam giác rồi mở ra để đánh dấu điểm giữa cạnh đáy."}, {"n": 3, "t": "Gấp góc phải lên chạm đỉnh để đánh dấu điểm giữa cạnh phải, rồi mở ra."}, {"n": 4, "t": "Gấp góc trái tới dấu trên cạnh phải để có thêm một dấu, rồi mở ra (cạnh phải chia 3)."}, {"n": 5, "t": "Gấp góc phải từ điểm giữa đáy lên theo dấu chia trên cạnh."}, {"n": 6, "t": "Gấp phần bên trái chồng lên theo mép vừa gấp."}, {"n": 7, "t": "Gấp phần bên phải sang trái chồng lên → hình nón hẹp nhiều lớp."}, {"n": 8, "t": "Vẽ mẫu lên giấy đã gấp, cắt bỏ phần xám, giữ lại các dải màu."}, {"n": 9, "t": "Mở giấy ra: được bông hoa anh đào kép."}]}, {"key": "directions", "name": "Directions", "slug": "directions", "steps": [{"n": 1, "t": "Giấy vuông một màu. Gấp đôi theo đường chéo: nửa dưới lên trên."}, {"n": 2, "t": "Gấp đôi tam giác: nửa phải sang trái."}, {"n": 3, "t": "Gấp đôi lần nữa (nửa phải sang trái) → tam giác nhỏ 8 lớp."}, {"n": 4, "t": "Vẽ mẫu, cắt bỏ phần xám, giữ lại dải màu; đường chấm là các mép gấp."}, {"n": 5, "t": "Mở giấy ra: được hoa văn 8 mũi tên chỉ hướng."}]}];
+const tabs = document.getElementById('tabs'), list = document.getElementById('list'), zoom = document.getElementById('zoom');
+tabs.innerHTML = MODELS.map(m => `<a href="#${m.slug}" data-slug="${m.slug}">${m.name} <span class="c">${m.steps.length} bước</span></a>`).join('');
+function render(){
+  const slug = (location.hash || '').slice(1);
+  const m = MODELS.find(x => x.slug === slug) || MODELS[0];
+  tabs.querySelectorAll('a').forEach(a => {
+    if (a.dataset.slug === m.slug) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  list.innerHTML = m.steps.map(s => {
+    const o = `orig/${m.key}_${s.n}.webp`, n = `new/${m.key}_step_${String(s.n).padStart(2,'0')}.webp?v=5`;
+    return `<section class="step" id="${m.slug}-${s.n}">
+      <div class="cap"><span class="num">${s.n}</span><p>${s.t}</p></div>
+      <button class="shot o" data-o="${o}" data-n="${n}" aria-label="Phóng to bước ${s.n}"><img loading="lazy" src="${o}" alt="Ảnh gốc bước ${s.n}"><span class="tag">Gốc</span></button>
+      <button class="shot n" data-o="${o}" data-n="${n}" aria-label="Phóng to bước ${s.n}"><img loading="lazy" src="${n}" alt="Bản vẽ lại bước ${s.n}"><span class="tag">Vẽ lại</span></button>
+    </section>`;}).join('');
+}
+list.addEventListener('click', e => {
+  const b = e.target.closest('.shot'); if (!b) return;
+  zoom.innerHTML = `<div class="pair"><img class="o" src="${b.dataset.o}" alt="Ảnh gốc"><img class="n" src="${b.dataset.n}" alt="Bản vẽ lại"></div>`;
+  zoom.hidden = false;
+});
+zoom.addEventListener('click', () => { zoom.hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') zoom.hidden = true; });
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+render();
+</script>
