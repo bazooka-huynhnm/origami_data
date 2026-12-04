@@ -35,7 +35,7 @@ for m in order:
                      steps=[dict(n=int(i), t=t) for i, t in sorted(st.items(), key=lambda x: int(x[0]))]))
     print(m, n, flush=True)
 old = []
-IMG = '/Users/huynhminh/origami_data/images'
+IMG = os.environ.get('ORIG_IMAGES', '/Users/huynhminh/origami_data/images')   # originals for the left column
 import threed
 NAMES3D = {'dragon_3d': 'Dragon 3D', 'goose_3d': 'Goose 3D', 'kimono_3d': 'Kimono 3D', 'naruto_3d': 'Naruto 3D',
            'peacock_3d': 'Peacock 3D'}

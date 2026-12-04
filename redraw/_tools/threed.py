@@ -11,7 +11,7 @@ import colorsys, json, math, os
 from core import shade, ground
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'images', '3d')
+SRC = os.path.join(os.environ.get('ORIG_IMAGES', os.path.join(os.path.dirname(os.path.dirname(HERE)), 'images')), '3d')   # ORIG_IMAGES: untouched source images (images/ may hold redraws)
 DATA = os.path.join(HERE, 'data')
 
 

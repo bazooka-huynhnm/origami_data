@@ -73,6 +73,8 @@ INK_ANY_SAT = {'ninja_star'}                    # cut-out photos: fold lines are
 RED_ON_PINK = {'toy_double_barrel_gun'}        # red arrows on pink paper: only clearly red pixels are arrows
 THIN_RED = {'brontosaurus', 't_rex', 'warplane', 'hatchet', 'dinosaur', 'dragon', 'heavy_tank', 'fighter_jet', 'camel'}   # white / green / grey paper, hairline red arrows
 LIGHT_DASH = {'fog'}                           # white dashed creases on colour: draw them clearly white                               # red paper, black symbols: red pixels are paper           # line work printed in blue violet, not black
+CLEAN |= {'torosaurus'}
+GRAINY.add('torosaurus')
 NO_SPECKS = {'modular_shuriken'}                # no dotted lines here: small loose ink bits are noise            # dark-skinned hands: brown shading is not ink
 DEBUG = None                                  # dict: analyze() stores its masks here (no cache read/write)    # both sides coloured: any white is the ground
 
