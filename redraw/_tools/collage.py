@@ -1,0 +1,214 @@
+"""Redraw a photo-style step (photo collages, 3D-rendered diagrams with Before/After labels) as flat
+vector art while keeping the original layout: every panel, label and symbol stays where it is.
+
+  * ground   - transparent / white page, or a mid-grey table (GREY_TABLE models), is left out
+  * ink      - dark lines, dashes, arrows and label text, traced thin and crisp, drawn on top
+  * red      - red symbols (arrows, dotted cut lines) traced like ink, kept red
+  * paper    - the rest, k-means colour clusters in Lab, smoothed, one flat tone per cluster
+Cached in data/col_<name>.json.  Needs numpy / scikit-image / pillow / scipy.
+"""
+import json, os
+from core import INK
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, 'data')
+SRC = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'images', 'product')
+
+GREY_TABLE = set()
+WHITE_PAGE = set()          # white paper photographed on white: only pure white is the page
+SKIN = set()                # photos with hands: skin shading is flattened so it does not break into brown blotches
+K_COL = {}                  # colour clusters per model (default 14)
+
+
+def _trace(m, sig, tol, amin, s):
+    import numpy as np
+    from skimage import measure, filters
+    f = filters.gaussian(np.pad(m.astype(float), 3), sig) if sig else np.pad(m.astype(float), 3)
+    out = []
+    for c in measure.find_contours(f, 0.5):
+        c = measure.approximate_polygon(c, tolerance=tol)
+        if len(c) < 4:
+            continue
+        x, y = c[:, 1] - 3, c[:, 0] - 3
+        if 0.5 * abs(np.dot(x, np.roll(y, 1)) - np.dot(y, np.roll(x, 1))) < amin:
+            continue
+        out.append([(round(float(a) / s, 2), round(float(b) / s, 2)) for a, b in zip(x, y)])
+    return out
+
+
+def analyze(name, size=1200):
+    fn = os.path.join(DATA, f'col_{name}.json')
+    if os.path.exists(fn):
+        return json.load(open(fn))
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage
+    from skimage import measure, morphology, color, filters
+    base = name.rsplit('_', 1)[0]
+    im0 = Image.open(os.path.join(SRC, name + '.webp')).convert('RGBA')
+    W0, H0 = im0.size
+    s = size / max(W0, H0)
+    im = im0.resize((round(W0 * s), round(H0 * s)), Image.LANCZOS)
+    arr = np.asarray(im).astype(float) / 255
+    al = arr[..., 3]
+    rgb = arr[..., :3] * al[..., None] + (1 - al[..., None])
+    H, W = al.shape
+    L = rgb.mean(2); sat = rgb.max(2) - rgb.min(2)
+    # ground
+    wt = 0.985 if base in WHITE_PAGE else 0.955
+    ground = (al < 0.5) | ((rgb.min(2) > wt) & (sat < 0.035))
+    if base in GREY_TABLE:
+        table = ndimage.median_filter((sat < 0.12) & (L > 0.28) & (L < 0.72), size=9)   # dark label pills are not table
+        lab_t = measure.label(table)
+        sz = np.bincount(lab_t.ravel()); sz[0] = 0
+        ground |= sz[lab_t] > 0.01 * H * W
+        dark = L < 0.35                                                 # numbers / labels printed on the table
+        lab_d = measure.label(dark)
+        szd = np.bincount(lab_d.ravel()); szd[0] = 0
+        dark &= szd[lab_d] < 0.0015 * H * W                             # small marks only, not cast shadows
+        ground &= ~ndimage.binary_dilation(dark, iterations=2)
+        # cast shadows and soft edges next to the table are table too (a few px, so tools and arrows stay)
+        tl = (sat < 0.14) & (L > 0.24) & (L < 0.74) & ~ndimage.binary_dilation(dark, iterations=2)
+        ground |= ndimage.binary_dilation(ground, iterations=5, mask=tl)
+    lab_g = measure.label(ground)
+    keep = set(np.unique(np.concatenate([lab_g[0], lab_g[-1], lab_g[:, 0], lab_g[:, -1]]))) - {0}
+    sz = np.bincount(lab_g.ravel()); sz[0] = 0
+    ground = np.isin(lab_g, list(keep)) if base in GREY_TABLE else (np.isin(lab_g, list(keep)) | (al < 0.5))
+    obj = ~ground
+    ghost = np.zeros_like(obj)
+    Lm = ndimage.median_filter(L, size=15)
+    if base in GREY_TABLE:
+        # white outline drawings over the table (hands): drawn as thin grey lines, not as paper
+        light = (L > Lm + 0.08) & (sat < 0.12)
+        thin = light & ~morphology.binary_opening(light, morphology.disk(3))
+        ghost = thin & (ndimage.uniform_filter(ground.astype(float), 15) > 0.45)
+        ghost = morphology.remove_small_objects(ghost, max_size=12)
+        obj &= ~ghost
+    # ink: dark and darker than its surroundings, not saturated
+    ink = obj & (((L < 0.3) & (sat < 0.45)) | ((L < 0.6) & (L < Lm - 0.12) & (sat < 0.3)))
+    lab_i = measure.label(ink)
+    szi = np.bincount(lab_i.ravel()); szi[0] = 0
+    ink &= szi[lab_i] >= 3
+    thick = morphology.binary_opening(ink, morphology.disk(3))      # filled dark areas (shadows, label pills) are paper
+    ink &= ~morphology.binary_dilation(thick, morphology.disk(1))
+    # light grey label text on the white page (sizes, captions): kept as grey text
+    lab_o = measure.label(obj)
+    szo = np.bincount(lab_o.ravel()); szo[0] = 0
+    text = obj & (L < 0.86) & (sat < 0.1) & (Lm > 0.9) & (szo[lab_o] < 0.0006 * H * W) & ~ink
+    red = obj & (rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2]) > 0.22) & (rgb[..., 0] > 0.5) & (rgb[..., 1] < 0.45) & \
+        (ndimage.uniform_filter((rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2]) > 0.22).astype(float), 9) < 0.5)
+    mx = rgb.max(2); hue = color.rgb2hsv(rgb)[..., 0] * 360
+    thin_red = obj & ((hue > 335) | (hue < 12)) & ((mx - rgb.min(2)) / np.maximum(mx, 1e-3) > 0.25) & (rgb[..., 0] > 0.5)
+    if base not in SKIN:
+        red |= thin_red & (ndimage.uniform_filter(thin_red.astype(float), 9) < 0.5)    # thin pale red arrows
+    red = morphology.remove_small_objects(red, max_size=30 if base in SKIN else 4)
+    # specks: tiny bits with no line in them (table grain, shadow crumbs)
+    keep_o = np.zeros(szo.shape, bool)
+    keep_o[np.unique(lab_o[ink | red | text])] = True
+    speck = obj & (szo[lab_o] < 0.0002 * H * W) & ~keep_o[lab_o]
+    if base in GREY_TABLE:
+        # loose dark crumbs on the table (glass rod / pencil edges): parts that are nearly all ink
+        inkn = np.bincount(lab_o[ink].ravel(), minlength=len(szo))
+        redn = np.bincount(lab_o[red].ravel(), minlength=len(szo))
+        thk = np.bincount(lab_o[thick].ravel(), minlength=len(szo))
+        satm = np.bincount(lab_o.ravel(), weights=sat.ravel(), minlength=len(szo)) / np.maximum(szo, 1)
+        junk = (redn == 0) & (((inkn > 0.6 * szo) & (szo < 0.003 * H * W)) |
+                              ((satm < 0.1) & (thk == 0) & (szo < 0.0025 * H * W)))    # grey glass / tool bits
+        junk[0] = False
+        speck |= obj & junk[lab_o]
+    obj &= ~speck; ink &= obj; ground |= speck
+    # paper colours (ink pixels take their neighbour's colour so fills meet under the lines)
+    fill = obj & ~ink & ~red & ~text
+    lab = color.rgb2lab(filters.gaussian(rgb, 1.2, channel_axis=-1))   # smooth paper grain before clustering
+    X = lab[fill]
+    k = K_COL.get(base, 16)
+    rng = np.random.default_rng(7)
+    smp = X[rng.choice(len(X), min(40000, len(X)), replace=False)]
+    C = [smp[0]]
+    for _ in range(k - 1):                                  # farthest-point init keeps small distinct colours
+        dmin = np.min([((smp - c) ** 2).sum(1) for c in C], axis=0)
+        C.append(smp[dmin.argmax()])
+    C = np.array(C)
+    for _ in range(20):
+        lb = ((smp[:, None] - C[None]) ** 2).sum(2).argmin(1)
+        C = np.array([smp[lb == j].mean(0) if (lb == j).any() else C[j] for j in range(len(C))])
+    lbl = np.full((H, W), 255, np.uint8)
+    lbl[fill] = ((X[:, None] - C[None]) ** 2).sum(2).argmin(1)
+    idx = ndimage.distance_transform_edt(lbl == 255, return_distances=False, return_indices=True)
+    full = lbl[idx[0], idx[1]]
+    full = filters.rank.modal(full, morphology.disk(2))
+    full[ground] = 255
+    papers = []
+    for j in range(len(C)):
+        m = full == j
+        if m.sum() < 30:
+            continue
+        r_ = color.lab2rgb(C[j][None, None, :])[0, 0]
+        papers.append(dict(rgb=[float(v) for v in r_], area=int(m.sum()), polys=_trace(m, 0.8, 0.7, 12, s)))
+    papers.sort(key=lambda p: -p['area'])
+    # dots of dotted lines are tiny: grow them so the smoothed trace keeps them
+    lab_i = measure.label(ink)
+    szi = np.bincount(lab_i.ravel()); szi[0] = 0
+    small = (szi[lab_i] > 0) & (szi[lab_i] < 40)
+    ink_g = ink | morphology.binary_dilation(small, morphology.disk(1))
+    d = dict(size=[W0, H0], papers=papers,
+             ink=_trace(ink_g, 0.5, 0.4, 2, s),
+             red=_trace(red | morphology.binary_dilation(red & (ndimage.distance_transform_edt(red) < 1.5),
+                                                          morphology.disk(1)), 0.5, 0.4, 2, s),
+             text=_trace(text | morphology.binary_dilation(text, morphology.disk(1)), 0.5, 0.4, 2, s),
+             ghost=_trace(ghost, 0.6, 0.5, 4, s),
+             silhouette=_trace(obj & ~text, 1.0, 0.8, 40, s))
+    json.dump(d, open(fn, 'w'))
+    return d
+
+
+def _hex(rgb):
+    return '#%02X%02X%02X' % tuple(int(round(max(0, min(1, v)) * 255)) for v in rgb)
+
+
+def _tone(papers, base):
+    """Photo whites look grey on a white page: lift the white sheet to near white and flatten its shading
+    bands; for SKIN models also flatten the skin shading."""
+    import numpy as np
+    from skimage import color
+    lab = [color.rgb2lab(np.array(p['rgb'])[None, None, :])[0, 0] for p in papers]
+    C = [float(np.hypot(c[1], c[2])) for c in lab]
+    neutral = [(p['area'], i) for i, p in enumerate(papers) if C[i] < 14 and lab[i][0] > 60]
+    out = [p['rgb'] for p in papers]
+    if neutral:
+        Lw = lab[max(neutral)[1]][0]
+        a = min(1.0, (100 - 93) / max(1e-3, 100 - Lw))
+        for i, c in enumerate(lab):
+            if C[i] < 14:
+                w = float(np.clip((c[0] - 50) / 15, 0, 1))
+                aa = a if (c[0] >= Lw or a > 0.98) else min(a, 0.4)   # only grey-lit photos       # shade bands of the sheet flattened
+                L2 = c[0] * (1 - w) + w * (100 - (100 - c[0]) * aa)
+                out[i] = color.lab2rgb(np.array([[[L2, c[1] * (1 - 0.4 * w), c[2] * (1 - 0.4 * w)]]]))[0, 0].tolist()
+    if base in SKIN:
+        for i, c in enumerate(lab):
+            h = np.degrees(np.arctan2(c[2], c[1]))
+            if 10 <= C[i] < 45 and -10 < h < 85 and 5 < c[0] < 84:
+                L2 = 72 + (c[0] - 72) * 0.25
+                k = min(1.0, 28 / C[i])
+                out[i] = color.lab2rgb(np.array([[[L2, c[1] * k, c[2] * k]]]))[0, 0].tolist()
+    return out
+
+
+def body(name, box=(24, 24, 776, 776)):
+    d = analyze(name)
+    tones = _tone(d['papers'], name.rsplit('_', 1)[0])
+    W0, H0 = d['size']
+    s = min((box[2] - box[0]) / W0, (box[3] - box[1]) / H0)
+    ox = (box[0] + box[2] - W0 * s) / 2
+    oy = (box[1] + box[3] - H0 * s) / 2
+
+    def dd(polys):
+        return ' '.join('M' + ' L'.join('%.1f,%.1f' % (ox + x * s, oy + y * s) for x, y in p) + ' Z' for p in polys)
+    fills = ''.join(f'<path d="{dd(p["polys"])}" fill="{_hex(t)}" stroke="{_hex(t)}" stroke-width="0.6" '
+                    f'stroke-linejoin="round" fill-rule="evenodd"/>' for p, t in zip(d['papers'], tones) if p['polys'])
+    edge = f'<path d="{dd(d["silhouette"])}" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="1.1"/>'
+    ink = f'<path d="{dd(d["ink"])}" fill="{INK}" fill-rule="evenodd"/>'
+    red = f'<path d="{dd(d["red"])}" fill="#D9342B" fill-rule="evenodd"/>'
+    text = f'<path d="{dd(d.get("text", []))}" fill="#8E8B86" fill-rule="evenodd"/>' if d.get('text') else ''
+    ghost = f'<path d="{dd(d.get("ghost", []))}" fill="#A9A6A0" fill-rule="evenodd"/>' if d.get('ghost') else ''
+    return f'<g filter="url(#tex)">{fills}</g>{ghost}{edge}{text}{red}{ink}'

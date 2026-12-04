@@ -6,7 +6,7 @@
 /* Layout: sticky bar (group switch + scrollable model chips), then one row per step: caption, original | redraw */
 :root{
   --bg:#F3F1EC; --surface:#FFFFFF; --fg:#1E2433; --muted:#626a78; --line:#DEDAD1;
-  --accent:#C9302C; --chip:#E9E5DC; --new:#FBF7EF; --orig:#FFFFFF;
+  --accent:#C9302C; --chip:#E9E5DC; --new:#FFFFFF; --orig:#FFFFFF;
   --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -57,7 +57,7 @@ nav a:focus-visible,.shot:focus-visible,.groups button:focus-visible,.pager butt
 #zoom .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(1400px,100%)}
 #zoom .z{width:100%;aspect-ratio:1/1;max-width:100%;border-radius:10px;overflow:hidden}
 #zoom .z img{width:100%;height:100%;object-fit:contain;display:block}
-#zoom .o{background:#fff}#zoom .n{background:#FBF7EF}#zoom .n.plain{background:#fff}
+#zoom .o{background:#fff}#zoom .n{background:#fff}#zoom .n.plain{background:#fff}
 @media (max-width:560px){.step{gap:8px}.shot{border-radius:8px}.tag{font-size:10px;left:5px;bottom:5px}
   #zoom .pair{grid-template-columns:1fr;width:min(70vh,100%)}}
 @media (prefers-reduced-motion:no-preference){.shot img,.shot .sp{transition:transform .2s}.shot:hover img,.shot:hover .sp{transform:scale(1.02)}}

@@ -4,7 +4,7 @@ the final photo redrawn as a flat illustration (threed.body3).  All steps uprigh
 Step analysis (prompt section 1), one line per step, also used as the caption on the comparison page.
 """
 import os
-import xmas, threed
+import xmas, threed, collage
 import kirigami as K
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1076,7 +1076,14 @@ MODELS = {
 
 
 FINAL_DRAWING = {'mouse'}
-ALL_PHOTO = {'puppet_lips'}               # every step is a cut-out photo without symbols                 # every step is a cut-out photo: all steps through the photo pipeline                   # last step is a cut-out drawing, not a photo: keep its lines and the white ear
+ALL_PHOTO = set()
+# photo collages / 3D renders with Before-After panels: redrawn with collage.py, layout kept.
+# key: steps (None = every step but the finished photo, 'all' = every step)
+COLLAGE = {'kunai': None, 'cute_cat': None, 'dragon': range(1, 8), 'puppet_lips': None, 'camel': None,
+           'finger_trap': 'all'}
+collage.GREY_TABLE.add('kunai')
+collage.WHITE_PAGE.add('finger_trap')
+collage.SKIN.add('puppet_lips')          # real hands in the photos (others have drawn hand icons)
 SRC_NAME = {'envelope_simple': 'envelope'}    # product 'envelope' clashes with the Christmas envelope
 
 
@@ -1181,9 +1188,9 @@ HUE_RULES = {
     'puppet_lips': [((340, 360), -28, 0.95, 1.0), ((0, 6), -28, 0.95, 1.0)],
     'fighter_jet': [((190, 240), 45, 0.95, 1.0)],
 }
-MIN_CHROMA = {'finger_trap': 0.3, 'modular_shuriken': 0.6, 'flying_shuriken': 0.25, 'hidden_blade': 0.3}   # pale skin is less vivid than the paper   # only paper this vivid changes (hands keep their skin)
+MIN_CHROMA = {'puppet_lips': 0.45, 'finger_trap': 0.3, 'modular_shuriken': 0.6, 'flying_shuriken': 0.25, 'hidden_blade': 0.3}   # pale skin is less vivid than the paper   # only paper this vivid changes (hands keep their skin)
 DARK_TO = {'ninja_face': (222, 0.38, 0.30)}     # (hue, saturation, lightness of the flat sheet)
-KEEP = {'#1E2433', '#FBF7EF', '#FFFDF8', '#0F8B8D', '#000000', '#FFFFFF', '#4A3B28', '#3A2A18', '#2A1E10'}
+KEEP = {'#D9342B', '#8E8B86', '#A9A6A0', '#1E2433', '#FBF7EF', '#FFFDF8', '#0F8B8D', '#000000', '#FFFFFF', '#4A3B28', '#3A2A18', '#2A1E10'}
 
 
 def recolour(svg, key):
@@ -1252,6 +1259,11 @@ def build(key):
         F.append(threed.body3(f'{key}_{n}', 12, upright=True))      # finished photo -> illustration
     else:                                                          # last step is itself a drawing
         F.append(xmas.body(f'{key}_{n}', MODELS[key][1], palette=pal, final=True))
+    if key in COLLAGE:
+        st = COLLAGE[key]
+        st = range(1, n) if st is None else range(1, n + 1) if st == 'all' else st
+        for i in st:
+            F[i - 1] = collage.body(f'{key}_{i}')
     return [K.Raw(recolour(b, key)) for b in F]
 
 

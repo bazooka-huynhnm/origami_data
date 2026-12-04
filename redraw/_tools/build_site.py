@@ -53,7 +53,7 @@ for o in old_models:
     if os.path.exists(sp) and os.path.getmtime(sp) > max(os.path.getmtime(os.path.join(NEW, m, x)) for x in os.listdir(os.path.join(NEW, m)) if x.endswith('.webp')):
         old.append(dict(o, group='origami', sprite=True)); continue
     for col, path, bg in (('o', lambda i: f'{od}/{m}_{i}.webp', (255, 255, 255, 255)),
-                          ('n', lambda i: f'{NEW}/{m}/{m}_step_{i:02d}.webp', (251, 247, 239, 255))):
+                          ('n', lambda i: f'{NEW}/{m}/{m}_step_{i:02d}.webp', (255, 255, 255, 255))):
         c = min(C, 16383 // n)                 # WebP height limit
         S = Image.new('RGB', (c, c * n))
         for i in range(1, n + 1):
@@ -73,7 +73,7 @@ for m, grp, folder, nm in ([(m, 'christmas', 'christmas', xmas_desc.NAMES[m]) fo
     if not fresh:
         srcm = product.SRC_NAME.get(m, m) if folder == 'product' else m
         for col, path, bg in (('o', lambda i: f'{IMG}/{folder}/{srcm}_{i}.webp', (255, 255, 255, 255)),
-                              ('n', lambda i: f'{NEW}/{m}/{m}_step_{i:02d}.webp', (251, 247, 239, 255))):
+                              ('n', lambda i: f'{NEW}/{m}/{m}_step_{i:02d}.webp', (255, 255, 255, 255))):
             c = min(C, 16383 // n)
             S = Image.new('RGB', (c, c * n))
             for i in range(1, n + 1):
