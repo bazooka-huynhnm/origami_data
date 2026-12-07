@@ -26,7 +26,12 @@ PHOTO_SMOOTH = set()        # real photos: smoother colour areas, no light rim a
 DARK_PAPER = set()          # black paper: only lines darker than the paper around them are ink
 STYLIZE = set()             # illustration mode (prompt section 3): few flat tones, simplified shapes, ink outline,
                             # soft drop shadow, model set smaller in the frame - a redraw, not a trace of the photo
+TAGS = set()                # Before/After labels found and redrawn as clean vector tags with real text
+GHOST_ERASE = set()         # faded (mid-animation) labels / numbers on the white page: dropped, not traced
+MANUAL_ERASE = {}           # step name -> [[x0, y0, x1, y1]] (analysis px): faded marks there become page (paper colour kept)
+MANUAL_TAGS = {}            # step name -> [[x0, y0, x1, y1, kind]] (analysis px) for tags too faded to find
 STYLE_LIGHT = set()
+STYLE_MID = set()           # (with STYLE_LIGHT) further from the source: fewer flat tones, own framing, bold outline, light band
 STYLE_EXCLUDE = {}          # model -> steps drawn close to the source (no illustration mode)         # milder illustration: more tones so creases read, finer shapes, closer to the source
 ADAPT_TABLE = set()         # table found by its own measured grey (white paper in shade stays paper)
 TABLE_HI = {}               # model -> lightest grey that is still table (default 0.72)
@@ -51,6 +56,169 @@ def _trace(m, sig, tol, amin, s):
     return out
 
 
+_TPL = []
+DEBUG_TAGS = False
+
+
+def _tag_templates():
+    """clean Before / After tags cut from hummingbird_14 (large, sharp), as grey images"""
+    import numpy as np
+    from PIL import Image
+    if not _TPL:
+        im0 = Image.open(os.path.join(SRC, 'hummingbird_14.webp')).convert('RGBA')
+        W0, H0 = im0.size; sc = 1200 / max(W0, H0)
+        im = np.asarray(im0.resize((round(W0 * sc), round(H0 * sc)), Image.LANCZOS)).astype(float) / 255
+        al = im[..., 3]; L = (im[..., :3] * al[..., None] + (1 - al[..., None])).mean(2)
+        for x0, y0, x1, y1, k in _find_tags_shape(L, al):
+            _TPL.append((k.rstrip('*'), L[y0:y1, x0:x1]))
+    return _TPL
+
+
+def _find_tags(L, al, sat=None):
+    """shape test plus multi-scale template match; overlapping finds merged"""
+    import numpy as np
+    from PIL import Image
+    from skimage.feature import match_template, peak_local_max
+    from skimage import measure
+    H, W = L.shape
+    found = [t + [1.0] for t in _find_tags_shape(L, al)]
+    for k, T in _tag_templates():
+        th, tw = T.shape
+        for h in np.geomspace(20, 130, 14):
+            sc = h / th
+            Ts = np.asarray(Image.fromarray((T * 255).astype(np.uint8)).resize((max(8, round(tw * sc)), max(6, round(h))), Image.LANCZOS)) / 255.0
+            if Ts.shape[0] >= H or Ts.shape[1] >= W:
+                continue
+            m = match_template(L, Ts)
+            for y, x in peak_local_max(m, min_distance=int(h), threshold_abs=0.85 if k == 'before' else 0.8):
+                found.append([int(x), int(y), int(x + Ts.shape[1]), int(y + Ts.shape[0]), k, float(m[y, x])])
+    found.sort(key=lambda t: -t[5])
+    keep = []
+    for t in found:
+        ok = True
+        for u in keep:
+            ix = max(0, min(t[2], u[2]) - max(t[0], u[0])); iy = max(0, min(t[3], u[3]) - max(t[1], u[1]))
+            if ix * iy > 0.25 * min((t[2] - t[0]) * (t[3] - t[1]), (u[2] - u[0]) * (u[3] - u[1])):
+                ok = False; break
+        if ok:
+            keep.append(t)
+    for t in list(keep):                               # faded Before tag right against the left of an After tag
+        if t[4].rstrip('*') != 'after':
+            continue
+        x0, y0, x1, y1 = t[:4]; h = y1 - y0
+        if any(u[4].rstrip('*') == 'before' and abs(u[2] - x0) < 0.6 * h and abs(u[1] - y0) < 0.5 * h for u in keep):
+            continue
+        bx0 = max(0, int(x0 - 1.25 * (x1 - x0)))
+        reg = L[y0:y1, bx0:x0]; ra = al[y0:y1, bx0:x0]
+        if reg.size and ra.mean() > 0.45 and reg.mean() < 0.72 and (sat is None or sat[y0:y1, bx0:x0].mean() < 0.12):
+            cols = np.where(ra.mean(0) > 0.4)[0]
+            nb = [bx0 + int(cols[0]), y0, bx0 + int(cols[-1]) + 1, y1] if len(cols) else None
+            if nb and any(min(nb[2], u[2]) - max(nb[0], u[0]) > 0.3 * (nb[2] - nb[0]) and abs(u[1] - y0) < h for u in keep):
+                continue                               # a real tag already sits there
+            if len(cols) > 1.5 * h:
+                keep.append([bx0 + int(cols[0]), y0, bx0 + int(cols[-1]) + 1, y1, 'before*', 0.9])
+    out = []
+    for t in keep:                                     # dark pill: 'Then' has 4 letters, 'Before' 6
+        if t[4].rstrip('*') == 'before':
+            x0, y0, x1, y1 = t[:4]; h = y1 - y0
+            box = L[y0:y1, x0:x1]
+            w = x1 - x0                                # word length right of the icon (pill rim left out)
+            qs = [q.bbox for q in measure.regionprops(measure.label(box > 0.6))
+                  if q.bbox[1] > 1.05 * h and q.bbox[3] < w - 0.4 * h and 0.2 * h < q.bbox[2] - q.bbox[0] < 0.85 * h]
+            if qs and (max(q[3] for q in qs) - min(q[1] for q in qs)) < 1.35 * h:
+                t[4] = 'then' + ('*' if t[4].endswith('*') else '')
+    for t in keep:                                     # a tag is black and white: no coloured paper, right dark / light share
+        x0, y0, x1, y1, k = t[:5]
+        box = L[y0:y1, x0:x1]
+        if box.size == 0:
+            continue
+        if k.endswith('*'):                            # whole pill island: shape already proves it
+            if sat is None or sat[y0:y1, x0:x1].mean() < 0.12:
+                out.append([x0, y0, x1, y1, k[:-1]] + ([t[5]] if DEBUG_TAGS else []))
+            continue
+        if sat is not None and sat[y0:y1, x0:x1].mean() > 0.12:
+            continue
+        if k in ('before', 'then') and not ((box < 0.25).mean() > 0.4 and 0.04 < (box > 0.6).mean() < 0.5):
+            continue
+        if k == 'after' and not ((box > 0.8).mean() > 0.45 and 0.03 < (box < 0.45).mean() < 0.4):
+            continue
+        out.append(t[:5] + ([t[5]] if DEBUG_TAGS else []))
+    return out
+
+
+def _find_tags_shape(L, al):
+    """Before tags: dark rounded pill with light words. After tags: opaque light pill ending in a dark round icon.
+    Returns [(x0, y0, x1, y1, kind)] in analysis pixels."""
+    import numpy as np
+    from scipy import ndimage
+    from skimage import measure
+    H, W = L.shape
+    op = al > 0.5
+    dk = ndimage.binary_fill_holes((L < 0.3) & op)
+    lab = measure.label(dk)
+    tags, circles = [], []
+    for r in measure.regionprops(lab):
+        y0, x0, y1, x1 = r.bbox
+        h, w = y1 - y0, x1 - x0
+        if h < 0.007 * H or h > 0.1 * H:
+            continue
+        box = L[y0:y1, x0:x1]
+        ext = r.area / float(h * w)
+        light = (box > 0.6).mean()
+        if 2.3 < w / h < 9 and ext > 0.78 and 0.04 < light < 0.5:
+            tags.append([x0, y0, x1, y1, 'before'])
+        elif 0.75 < w / h < 1.33 and 0.5 < ext < 0.9 and 0.04 < light < 0.6:
+            circles.append((x0, y0, x1, y1))
+    # a tag cut out on its own: an opaque pill-shaped island on the transparent ground, words inside
+    for r in measure.regionprops(measure.label(ndimage.binary_fill_holes(op))):
+        y0, x0, y1, x1 = r.bbox
+        h, w = y1 - y0, x1 - x0
+        if not (0.012 * H < h < 0.1 * H and 2.0 < w / h < 10 and r.area / float(h * w) > 0.7):
+            continue
+        if any(t[0] - 4 <= x0 and x1 <= t[2] + 4 and t[1] - 4 <= y0 and y1 <= t[3] + 4 for t in tags):
+            continue
+        inner = [t for t in tags if t[4] == 'before' and x0 - 4 <= t[0] and t[2] <= x1 + 4 and y0 - 6 <= t[1] and t[3] <= y1 + 6]
+        if inner:                                      # Before | After island: the dark pill is known, the rest is After
+            t = inner[0]; t[0] = min(t[0], x0)
+            if x1 - t[2] > 1.5 * h:
+                tags.append([t[2], y0, x1, y1, 'after*'])     # trusted: its words may be faded
+            continue
+        box = L[y0:y1, x0:x1]
+        kw = max(5, h)
+        cm = np.convolve(np.pad(box.mean(0), kw, mode='edge'), np.ones(kw) / kw, 'same')[kw:-kw]   # column brightness, words blurred out
+        if box.mean() < 0.45:
+            tags.append([x0, y0, x1, y1, 'before*'])
+        elif cm[: w // 2].min() < 0.35 and cm[-(w // 4):].mean() > 0.7:  # Before | After joined
+            i0 = int(np.argmin(cm[: w // 2]))
+            cut = x0 + i0 + int(np.argmax(cm[i0:] > 0.62))
+            tags.append([x0, y0, cut, y1, 'before*']); tags.append([cut, y0, x1, y1, 'after*'])
+        elif (box > 0.8).mean() > 0.5 and 0.03 < (box < 0.45).mean() < 0.4:
+            tags.append([x0, y0, x1, y1, 'after'])
+    for x0, y0, x1, y1 in circles:
+        d = max(x1 - x0, y1 - y0); cy = (y0 + y1) / 2
+        if any(t[0] - 2 <= x0 and x1 <= t[2] + 2 and t[1] - 2 <= y0 and y1 <= t[3] + 2 for t in tags):
+            continue                                   # the white icon inside a Before tag
+        hy0, hy1 = int(cy - 0.55 * d), int(cy + 0.55 * d)
+        rx0, rx1 = max(0, int(x0 - 3.6 * d)), int(x0 - 0.2 * d)
+        if rx1 - rx0 < 2 * d or hy0 < 0 or hy1 >= H:
+            continue
+        R = L[hy0:hy1, rx0:rx1]; Ro = op[hy0:hy1, rx0:rx1]
+        above = op[max(0, int(cy - 1.05 * d)), rx0:rx1].mean(); below = op[min(H - 1, int(cy + 1.05 * d)), rx0:rx1].mean()
+        letters = 0                                   # dark letters of the word, on the icon's line
+        for q in measure.regionprops(measure.label(R < 0.45)):
+            qy0, qx0, qy1, qx1 = q.bbox
+            if 0.3 * d < qy1 - qy0 < 1.05 * d and abs((qy0 + qy1) / 2 - (cy - hy0)) < 0.35 * d and q.area > 4:
+                letters += 1
+        if Ro.mean() > 0.9 and (R > 0.8).mean() > 0.45 and 0.03 < (R < 0.45).mean() < 0.42 and \
+                ((above < 0.5 and below < 0.5) or letters >= 3):
+            nx0 = rx0
+            for t in tags:                             # joined to a Before tag on the same row
+                if t[4] == 'before' and abs((t[1] + t[3]) / 2 - cy) < 0.3 * d and x0 - 6 * d < t[2] < x0:
+                    nx0 = t[2]
+            tags.append([nx0, int(cy - 0.58 * d), x1, int(cy + 0.58 * d), 'after'])
+    return tags
+
+
 def analyze(name, size=1200):
     fn = os.path.join(DATA, f'col_{name}.json')
     if os.path.exists(fn):
@@ -62,6 +230,7 @@ def analyze(name, size=1200):
     base = name.rsplit('_', 1)[0]
     EX = int(name.rsplit('_', 1)[1]) in STYLE_EXCLUDE.get(base, ())   # steps drawn close to the source
     S, SL = base in STYLIZE and not EX, base in STYLE_LIGHT and not EX
+    SM = SL and base in STYLE_MID
     im0 = Image.open(os.path.join(SRC, SRC_NAME.get(base, base) + '_' + name.rsplit('_', 1)[1] + '.webp')).convert('RGBA')
     W0, H0 = im0.size
     s = size / max(W0, H0)
@@ -74,7 +243,8 @@ def analyze(name, size=1200):
     # ground
     wt = 0.985 if base in WHITE_PAGE else 0.93 if base in OPAQUE_PAGE else 0.955
     ground = (al < 0.5) | ((rgb.min(2) > wt) & (sat < 0.035))
-    on_table = base in GREY_TABLE and (al < 0.5).mean() < 0.3      # a cut-out photo (finished model) has no table
+    TH = TABLE_HI.get(name, TABLE_HI.get(base, 0.72))
+    on_table = (base in GREY_TABLE or name in GREY_TABLE) and (al < 0.5).mean() < 0.3      # a cut-out photo (finished model) has no table
     if on_table:
         # grey label pills ("Before" in white on a see-through dark pill): white words on a darker-than-table patch
         Lm9 = ndimage.median_filter(L, size=21)
@@ -88,7 +258,7 @@ def analyze(name, size=1200):
             Lt = float(np.median(L[ring & (sat < 0.1) & (L > 0.2) & (L < 0.8)]))
             table = ndimage.median_filter((sat < 0.12) & (np.abs(L - Lt) < 0.15), size=9) & ~pill
         else:
-            table = ndimage.median_filter((sat < 0.12) & (L > 0.28) & (L < TABLE_HI.get(base, 0.72)), size=9) & ~pill   # dark label pills are not table
+            table = ndimage.median_filter((sat < 0.12) & (L > 0.28) & (L < TH), size=9) & ~pill   # dark label pills are not table
         lab_t = measure.label(table)
         sz = np.bincount(lab_t.ravel()); sz[0] = 0
         ground |= sz[lab_t] > 0.01 * H * W
@@ -98,7 +268,7 @@ def analyze(name, size=1200):
         dark &= szd[lab_d] < 0.0015 * H * W                             # small marks only, not cast shadows
         ground &= ~ndimage.binary_dilation(dark, iterations=2)
         # cast shadows and soft edges next to the table are table too (a few px, so tools and arrows stay)
-        tl = (sat < 0.14) & (L > 0.24) & (L < (Lt + 0.15 if base in ADAPT_TABLE else TABLE_HI.get(base, 0.72) + 0.02)) & \
+        tl = (sat < 0.14) & (L > 0.24) & (L < (Lt + 0.15 if base in ADAPT_TABLE else TH + 0.02)) & \
             ~ndimage.binary_dilation(dark, iterations=2)
         ground |= ndimage.binary_dilation(ground, iterations=TABLE_GROW.get(base, 5), mask=tl & ~pill)
         ground &= ~pill
@@ -108,6 +278,28 @@ def analyze(name, size=1200):
     ground = np.isin(lab_g, list(keep)) if on_table else (np.isin(lab_g, list(keep)) | (al < 0.5))
     if base in OPAQUE_PAGE:
         ground = lab_g > 0                       # white page shows through closed arrow loops too
+    erased = np.zeros_like(ground)               # faded marks dropped on purpose: no faint-text pass brings them back
+    if base in GHOST_ERASE:                      # small islands with no paper colour and almost no solid ink
+        ng = ~ground
+        lab_h = measure.label(ndimage.binary_dilation(ng, iterations=4))
+        for r in measure.regionprops(lab_h):
+            y0, x0, y1, x1 = r.bbox
+            if y1 - y0 > 0.1 * H or x1 - x0 > 0.45 * W:
+                continue
+            m = (lab_h[y0:y1, x0:x1] == r.label) & ng[y0:y1, x0:x1]
+            if m.sum() and (sat[y0:y1, x0:x1][m] > 0.15).mean() < 0.02 and (L[y0:y1, x0:x1][m] < 0.4).mean() < 0.03:
+                ground[y0:y1, x0:x1] |= m; erased[y0:y1, x0:x1] |= m
+    for bx in MANUAL_ERASE.get(name, []):        # 5th item 'all': coloured bits too (a faded stub)
+        x0, y0, x1, y1 = bx[:4]
+        m = np.ones_like(sat[y0:y1, x0:x1], bool) if bx[4:] == ['all'] else sat[y0:y1, x0:x1] < 0.15
+        ground[y0:y1, x0:x1] |= m; erased[y0:y1, x0:x1] |= m
+    tags = _find_tags(L, al, sat) if base in TAGS else []
+    tags += [list(t) for t in MANUAL_TAGS.get(name, [])]
+    tagm = np.zeros_like(ground)
+    for x0, y0, x1, y1, kd in tags:                  # a little wider on the icon side: torn icon bits go too
+        e = int(0.6 * (y1 - y0))
+        tagm[max(0, y0 - 3):y1 + 3, max(0, x0 - (e if kd == 'before' else 3)):x1 + (e if kd == 'after' else 3)] = True
+    ground |= tagm
     obj = ~ground
     if on_table and base in ADAPT_TABLE:          # lighter table at the photo's edge (vignetting): grey, touching the border
         lab_e = measure.label(obj)
@@ -165,6 +357,7 @@ def analyze(name, size=1200):
             mv = np.isin(lab_k, near)
             text |= mv; ink &= ~mv
         text = ndimage.binary_closing(text, iterations=1)
+    text &= ~erased
     obj |= text; ground &= ~text
     red = obj & (rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2]) > 0.22) & (rgb[..., 0] > 0.5) & (rgb[..., 1] < 0.45) & \
         (ndimage.uniform_filter((rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2]) > 0.22).astype(float), 9) < 0.5)
@@ -204,9 +397,9 @@ def analyze(name, size=1200):
     fill = obj & ~ink & ~red & ~text
     rim = fill & ndimage.binary_dilation((ink | text) if base in OPAQUE_PAGE else text, iterations=3) & (L > 0.5) & (ndimage.uniform_filter((L > 0.93).astype(float), 15) > 0.5)
     fill &= ~rim; obj &= ~rim; ground |= rim
-    lab = color.rgb2lab(filters.gaussian(rgb, 0.9 if EX else 1.6 if SL else 3.2 if S else 2.2 if base in PHOTO_SMOOTH else 1.2, channel_axis=-1))   # smooth paper grain before clustering
+    lab = color.rgb2lab(filters.gaussian(rgb, 0.9 if EX else 2.8 if SM else 1.6 if SL else 3.2 if S else 2.2 if base in PHOTO_SMOOTH else 1.2, channel_axis=-1))   # smooth paper grain before clustering
     X = lab[fill]
-    k = K_COL.get(base, 14 if SL else 8 if S else 22 if EX else 16)
+    k = K_COL.get(base, 8 if SM else 14 if SL else 8 if S else 22 if EX else 16)
     rng = np.random.default_rng(7)
     smp = X[rng.choice(len(X), min(40000, len(X)), replace=False)]
     C = [smp[0]]
@@ -224,7 +417,7 @@ def analyze(name, size=1200):
         lbl[fill & (ndimage.distance_transform_edt(obj) <= 7)] = 255
     idx = ndimage.distance_transform_edt(lbl == 255, return_distances=False, return_indices=True)
     full = lbl[idx[0], idx[1]]
-    full = filters.rank.modal(full, morphology.disk(3 if SL else 6 if S else 4 if base in PHOTO_SMOOTH else 2))
+    full = filters.rank.modal(full, morphology.disk(5 if SM else 3 if SL else 6 if S else 4 if base in PHOTO_SMOOTH else 2))
     full[ground] = 255
     papers = []
     for j in range(len(C)):
@@ -233,14 +426,14 @@ def analyze(name, size=1200):
             continue
         r_ = color.lab2rgb(C[j][None, None, :])[0, 0]
         papers.append(dict(rgb=[float(v) for v in r_], area=int(m.sum()),
-                           polys=_trace(m, 0.9, 0.8, 14, s) if SL else _trace(m, 1.3, 1.3, 24, s) if S else _trace(m, 0.8, 0.7, 12, s)))
+                           polys=_trace(m, 1.4, 1.3, 22, s) if SM else _trace(m, 0.9, 0.8, 14, s) if SL else _trace(m, 1.3, 1.3, 24, s) if S else _trace(m, 0.8, 0.7, 12, s)))
     papers.sort(key=lambda p: -p['area'])
     # dots of dotted lines are tiny: grow them so the smoothed trace keeps them
     lab_i = measure.label(ink)
     szi = np.bincount(lab_i.ravel()); szi[0] = 0
     small = (szi[lab_i] > 0) & (szi[lab_i] < 40)
     ink_g = ink | morphology.binary_dilation(small, morphology.disk(1))
-    d = dict(size=[W0, H0], papers=papers,
+    d = dict(size=[W0, H0], papers=papers, tags=[[x0 / s, y0 / s, x1 / s, y1 / s, k] for x0, y0, x1, y1, k in tags],
              ink=_trace(ink_g, 0.5, 0.4, 2, s),
              red=_trace(red |
                         morphology.binary_dilation(red & (ndimage.distance_transform_edt(red) < 1.5),
@@ -297,6 +490,28 @@ def _tone(papers, base, sl=None):
     return out
 
 
+def _tags_svg(tags, ox, oy, s):
+    """clean vector Before / After tags: pill, round icon with a down arrow, real text"""
+    out = []
+    for x0, y0, x1, y1, k in tags:
+        X0, Y0, X1, Y1 = ox + x0 * s, oy + y0 * s, ox + x1 * s, oy + y1 * s
+        h = Y1 - Y0; r = h / 2; cy = (Y0 + Y1) / 2; ir = h * 0.36; fs = h * 0.56
+        dark = k in ('before', 'then')
+        bg, fg = (INK, '#FFFFFF') if dark else ('#FFFFFF', INK)
+        icx = X0 + r if dark else X1 - r
+        tx = (X0 + 2 * r + X1) / 2 if dark else (X0 + X1 - 2 * r) / 2
+        a = ir * 0.55
+        arrow = (f'<path d="M{icx:.1f},{cy - a:.1f} L{icx:.1f},{cy + a:.1f} M{icx - a * 0.6:.1f},{cy + a * 0.35:.1f} '
+                 f'L{icx:.1f},{cy + a:.1f} L{icx + a * 0.6:.1f},{cy + a * 0.35:.1f}" fill="none" stroke="{bg}" '
+                 f'stroke-width="{max(1.2, h * 0.08):.1f}" stroke-linecap="round" stroke-linejoin="round"/>')
+        out.append(f'<rect x="{X0:.1f}" y="{Y0:.1f}" width="{X1 - X0:.1f}" height="{h:.1f}" rx="{r:.1f}" fill="{bg}" '
+                   f'stroke="{INK}" stroke-width="{max(0.8, h * 0.04):.1f}"/>'
+                   f'<circle cx="{icx:.1f}" cy="{cy:.1f}" r="{ir:.1f}" fill="{fg}"/>{arrow}'
+                   f'<text x="{tx:.1f}" y="{cy + fs * 0.36:.1f}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" '
+                   f'font-weight="600" font-size="{fs:.1f}" fill="{fg}">{ {"before": "Before", "then": "Then"}.get(k, "After") }</text>')
+    return ''.join(out)
+
+
 def body(name, box=(24, 24, 776, 776)):
     d = analyze(name)
     bse = name.rsplit('_', 1)[0]
@@ -306,25 +521,46 @@ def body(name, box=(24, 24, 776, 776)):
     ex = int(name.rsplit('_', 1)[1]) in STYLE_EXCLUDE.get(bse, ())
     tones = [p['rgb'] for p in d['papers']] if ex else _tone(d['papers'], bse, bse in STYLE_LIGHT)   # close-to-source: true tones
     W0, H0 = d['size']
-    s = min((box[2] - box[0]) / W0, (box[3] - box[1]) / H0)
-    ox = (box[0] + box[2] - W0 * s) / 2
-    oy = (box[1] + box[3] - H0 * s) / 2
+    bx0, by0, bx1, by1 = 0, 0, W0, H0
+    mid = sty and bse in STYLE_MID
+    if mid:                                      # own framing: the drawing fills the frame, centred
+        box = (60, 60, 740, 740)
+        pts = [pt for p in d['papers'] for poly in p['polys'] for pt in poly] + \
+              [pt for key in ('ink', 'red', 'text', 'silhouette') for poly in d.get(key, []) for pt in poly] + \
+              [(t[0], t[1]) for t in d.get('tags', [])] + [(t[2], t[3]) for t in d.get('tags', [])]
+        if pts:
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            bx0, by0, bx1, by1 = min(xs), min(ys), max(xs), max(ys)
+    s = min((box[2] - box[0]) / max(1, bx1 - bx0), (box[3] - box[1]) / max(1, by1 - by0))
+    ox = (box[0] + box[2] - (bx1 - bx0) * s) / 2 - bx0 * s
+    oy = (box[1] + box[3] - (by1 - by0) * s) / 2 - by0 * s
 
     def dd(polys):
         return ' '.join('M' + ' L'.join('%.1f,%.1f' % (ox + x * s, oy + y * s) for x, y in p) + ' Z' for p in polys)
-    fills = ''.join(f'<path d="{dd(p["polys"])}" fill="{_hex(t)}" stroke="{_hex(t)}" stroke-width="1.6" '
+    def dk(t):                                   # facet edge: the fill a shade darker (vector illustration look)
+        return _hex([max(0.0, c * 0.8) for c in t]) if mid else _hex(t)
+    fills = ''.join(f'<path d="{dd(p["polys"])}" fill="{_hex(t)}" stroke="{dk(t)}" stroke-width="{1.3 if mid else 1.6}" '
                     f'stroke-linejoin="round" fill-rule="evenodd"/>' for p, t in zip(d['papers'], tones) if p['polys'])
+    tg = _tags_svg(d.get('tags', []), ox, oy, s)
     if sty:
-        lw = 1.5 if name.rsplit('_', 1)[0] in STYLE_LIGHT else 2.4
+        lw = 2.3 if mid else 1.5 if name.rsplit('_', 1)[0] in STYLE_LIGHT else 2.4
         edge = f'<path d="{dd(d["silhouette"])}" fill="none" stroke="{INK}" stroke-opacity="0.85" stroke-width="{lw}" stroke-linejoin="round"/>'
-        return (f'<g filter="url(#sh)"><g filter="url(#tex)">{fills}</g></g>{edge}'
+        band = ''
+        if mid:                                  # soft light from the top left, a little shade bottom right
+            gid = 'hl_' + name
+            allp = ' '.join(dd(p['polys']) for p, t in zip(d['papers'], tones) if p['polys'] and sum(t) / 3 > 0.33)   # not label pills / deep shade
+            band = (f'<defs><linearGradient id="{gid}" x1="0" y1="0" x2="1" y2="1">'
+                    f'<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.26"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>'
+                    f'<stop offset="1" stop-color="#000000" stop-opacity="0.10"/></linearGradient></defs>'
+                    f'<path d="{allp}" fill="url(#{gid})" fill-rule="nonzero"/>')
+        return (f'<g filter="url(#sh)"><g filter="url(#tex)">{fills}</g></g>{band}{edge}'
                 f'<path d="{dd(d["red"])}" fill="#D9342B" fill-rule="evenodd"/><path d="{dd(d["ink"])}" fill="{INK}" fill-rule="evenodd"/>'
                 + (f'<path d="{dd(d.get("text", []))}" fill="{INK}" fill-rule="evenodd"/>' if d.get('text') else '')
-                + (f'<path d="{dd(d.get("ghost", []))}" fill="#A9A6A0" fill-rule="evenodd"/>' if d.get('ghost') else ''))
+                + (f'<path d="{dd(d.get("ghost", []))}" fill="#A9A6A0" fill-rule="evenodd"/>' if d.get('ghost') else '') + tg)
     edge = '' if name.rsplit('_', 1)[0] in PHOTO_SMOOTH else \
         f'<path d="{dd(d["silhouette"])}" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="1.1"/>'
     ink = f'<path d="{dd(d["ink"])}" fill="{INK}" fill-rule="evenodd"/>'
     red = f'<path d="{dd(d["red"])}" fill="#D9342B" fill-rule="evenodd"/>'
     text = f'<path d="{dd(d.get("text", []))}" fill="{INK}" fill-opacity="0.85" fill-rule="evenodd"/>' if d.get('text') else ''
     ghost = f'<path d="{dd(d.get("ghost", []))}" fill="#A9A6A0" fill-rule="evenodd"/>' if d.get('ghost') else ''
-    return f'<g filter="url(#tex)">{fills}</g>{ghost}{edge}{text}{red}{ink}'
+    return f'<g filter="url(#tex)">{fills}</g>{ghost}{edge}{text}{red}{ink}{tg}'

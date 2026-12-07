@@ -1816,6 +1816,242 @@ DESC.update({
     },
 })
 
+DESC.update({
+    'fox': {
+        1: 'Giấy vuông, mặt trắng lên: gấp hai góc dưới lên chạm nếp giữa.',
+        2: 'Được hình nhà ngược, phần màu ở dưới.',
+        3: 'Lật mặt; gấp hai mép dọc vào theo nét đứt rồi mở ra.',
+        4: 'Gấp hai mép vào giữa rồi mở ra hai bên.',
+        5: 'Mở ra, được hình ngũ giác màu đỏ.',
+        6: 'Gấp hai góc trên chéo xuống tạo nếp rồi mở ra.',
+        7: 'Mở góc phải, lật sang phải (que giữ nếp).',
+        8: 'Làm tương tự với góc trái.',
+        9: 'Ép phẳng lại.',
+        10: 'Gấp nhỏ hai mép bên ra sau.',
+        11: 'Lật mép trên bên trái ra sau.',
+        12: 'Lật mép trên bên phải ra sau.',
+        13: 'Ép phẳng.',
+        14: 'Gấp mép trên hai bên ra sau.',
+        15: 'Mở mép trái ra.',
+        16: 'Mở mép phải ra.',
+        17: 'Ép phẳng.',
+        18: 'Lật mặt: phần trắng ở trên.',
+        19: 'Gấp hai góc trên chéo theo nét đứt.',
+        20: 'Mở hai góc ra.',
+        21: 'Ép phẳng.',
+        22: 'Gấp nhỏ hai góc trên vào.',
+        23: 'Được hai góc màu nhỏ.',
+        24: 'Gấp mép trên xuống theo nét đứt.',
+        25: 'Được viền màu ở mép trên.',
+        26: 'Lật mặt; gấp hai bên vào giữa theo nếp, góc trên ép vào.',
+        27: 'Hai bên dựng lên thành hình hộp.',
+        28: 'Ấn hai bên vào, kéo hai góc trên ra.',
+        29: 'Ép hai bên vào trong.',
+        30: 'Ép phẳng thành hình dài, mũi nhọn ở trên.',
+        31: 'Gấp hai mép dưới chéo vào giữa theo nét đứt.',
+        32: 'Gấp hai lớp vào giữa.',
+        33: 'Ép phẳng.',
+        34: 'Gấp lật vào trong ở hai bên.',
+        35: 'Mở hai lớp ra hai bên (dùng que).',
+        36: 'Ấn phẳng phần dưới.',
+        37: 'Ép phẳng.',
+        38: 'Được hình nhà ngược, phần trắng ở trên.',
+        39: 'Gấp đôi theo nếp dọc giữa.',
+        40: 'Được hình dài nhìn từ bên.',
+        41: 'Gấp lật vào trong phần trên theo nét đứt.',
+        42: 'Kéo phần đầu ra, lật xuống.',
+        43: 'Tạo hình đầu và tai (dùng que).',
+        44: 'Được đầu cáo.',
+        45: 'Gấp phần dưới đầu vào theo nét đứt.',
+        46: 'Phần đầu xong.',
+        47: 'Gấp phần thân ra sau theo nét đứt.',
+        48: 'Kéo phần đuôi xuống.',
+        49: 'Được thân và đuôi.',
+        50: 'Lật mặt, gấp đuôi vào theo nếp (que giữ).',
+        51: 'Uốn đuôi cong lên (mũi tên cam).',
+        52: 'Ấn hai bên đuôi vào.',
+        53: 'Dựng thân cáo đứng.',
+        54: 'Gấp thân vào theo nét cong.',
+        55: 'Bo tròn phía sau.',
+        56: 'Bo tròn bên kia.',
+        57: 'Chỉnh dáng thân.',
+        58: 'Hoàn thành con cáo.',
+    },
+    'eagle': {
+        1: 'Giấy vuông 20 cm (7.87 inch); mẫu xong cao 13 cm, rộng 8.8 cm.',
+        2: 'Gấp đôi theo hai đường chéo tạo nếp.',
+        3: 'Lật mặt.',
+        4: 'Gấp đôi mặt trắng tạo nếp ngang.',
+        5: 'Gấp tiếp nếp dọc.',
+        6: 'Gom các nếp, ép thành hình vuông nhỏ.',
+        7: 'Gấp hai mép vào giữa rồi mở ra.',
+        8: 'Gấp góc trên xuống tạo nếp.',
+        9: 'Mở lớp trên lên, ép hai bên vào (gấp cánh hoa).',
+        10: 'Ép phẳng thành hình thoi dài.',
+        11: 'Gấp phần trên xuống.',
+        12: 'Lật mặt.',
+        13: 'Gấp hai mép vào giữa rồi mở ra.',
+        14: 'Gấp cánh hoa mặt sau, được hình thoi dài.',
+        15: 'Gấp xéo cánh dưới lên theo nét đứt.',
+        16: 'Gấp ngược lại rồi mở ra.',
+        17: 'Gấp xéo bên kia.',
+        18: 'Gấp ngược lại rồi mở ra.',
+        19: 'Mở lớp giữa, ép xuống.',
+        20: 'Gấp vuông ngược, ép phẳng.',
+        21: 'Gấp mép dưới lên theo nét đứt.',
+        22: 'Gấp ngược ra sau.',
+        23: 'Mở lớp, ấn góc xuống.',
+        24: 'Ép hai bên vào giữa.',
+        25: 'Gấp góc giữa lên.',
+        26: 'Gấp nhỏ phần giữa (đầu).',
+        27: 'Tạo hình mỏ.',
+        28: 'Ép phẳng phần đầu.',
+        29: 'Mở hai bên phần đầu (mũi tên cam).',
+        30: 'Ấn chỉnh phần đầu.',
+        31: 'Gấp lật đầu 90°.',
+        32: 'Chỉnh phần đầu.',
+        33: 'Gấp lật 90° bên kia.',
+        34: 'Ép phẳng.',
+        35: 'Gấp xéo phần đầu.',
+        36: 'Chỉnh đầu.',
+        37: 'Gấp nếp chéo trên đầu.',
+        38: 'Ép phẳng đầu.',
+        39: 'Gấp đôi theo nếp giữa rồi mở ra.',
+        40: 'Gấp cánh sang ngang (1–4).',
+        41: 'Kéo cánh ra ngang (5).',
+        42: 'Gấp lật vào trong phần trên.',
+        43: 'Gấp cánh bên kia.',
+        44: 'Lật mặt.',
+        45: 'Gấp chỉnh phần thân (1–6).',
+        46: 'Lặp lại bên kia.',
+        47: 'Gấp phần đuôi.',
+        48: 'Ép phẳng phần dưới.',
+        49: 'Gấp hai bên 90°.',
+        50: 'Chỉnh phần vai.',
+        51: 'Ép phần vai.',
+        52: 'Xoay 90°.',
+        53: 'Gấp phần chân.',
+        54: 'Dựng thân.',
+        55: 'Gấp chân lên.',
+        56: 'Tạo hình đầu.',
+        57: 'Gấp gợn cánh.',
+        58: 'Tạo móng chân, lật mặt.',
+        59: 'Chỉnh móng.',
+        60: 'Gấp xếp cánh.',
+        61: 'Xếp nếp cánh (1–10).',
+        62: 'Mở cánh ra.',
+        63: 'Gấp xếp quạt cánh.',
+        64: 'Xếp nếp cánh bên kia.',
+        65: 'Ép cánh.',
+        66: 'Gấp chi tiết lông cánh.',
+        67: 'Gấp đuôi.',
+        68: 'Chỉnh đuôi.',
+        69: 'Mở đuôi ra.',
+        70: 'Chỉnh đuôi.',
+        71: 'Gấp chân.',
+        72: 'Mở rộng cánh.',
+        73: 'Tạo móng vuốt.',
+        74: 'Gấp chỉnh cánh.',
+        75: 'Lật mặt, chỉnh dáng.',
+        76: 'Bo tròn thân.',
+        77: 'Hoàn thiện dáng.',
+        78: 'Hoàn thành đại bàng.',
+    },
+    'armored_vehicle': {
+        1: 'Giấy vuông: gấp đôi ngang.',
+        2: 'Mở ra.',
+        3: 'Được nếp ngang giữa.',
+        4: 'Gấp hai mép vào nếp giữa.',
+        5: 'Mở ra.',
+        6: 'Được bốn nếp ngang.',
+        7: 'Xoay 180°.',
+        8: 'Lật mặt, gấp mép vào theo nếp.',
+        9: 'Được dải dài mặt trắng.',
+        10: 'Gấp đôi dọc tạo nếp.',
+        11: 'Gấp mép trái sang phải.',
+        12: 'Được nếp dọc.',
+        13: 'Gấp hai mép vào giữa.',
+        14: 'Gấp dẹt lại.',
+        15: 'Tờ thứ hai: gấp hai mép vào giữa.',
+        16: 'Mở ra.',
+        17: 'Mở lớp ra.',
+        18: 'Được tờ có nếp.',
+        19: 'Gấp đôi ngang.',
+        20: 'Mở ra.',
+        21: 'Cắt theo nếp ngang.',
+        22: 'Được hai phần.',
+        23: 'Gấp mép phải tạo nếp.',
+        24: 'Gấp mép.',
+        25: 'Cắt dải nhỏ bên phải.',
+        26: 'Được ba phần 1, 2, 3 (dùng sau).',
+        27: 'Phần 1: gấp đôi dọc.',
+        28: 'Gấp đôi.',
+        29: 'Mở ra.',
+        30: 'Gấp đôi ngang.',
+        31: 'Được miếng nhỏ.',
+        32: 'Phần 2: gấp chéo hai góc phải tạo nếp.',
+        33: 'Gấp hai góc vào.',
+        34: 'Mở ra.',
+        35: 'Gấp đôi.',
+        36: 'Mở ra mặt trắng.',
+        37: 'Gấp chéo tạo nếp chữ X.',
+        38: 'Gấp ngang theo nếp.',
+        39: 'Được đầu nhọn.',
+        40: 'Gấp hai mép vào giữa.',
+        41: 'Xoay 180°.',
+        42: 'Gấp hai mép vào giữa.',
+        43: 'Được thanh dài đầu nhọn.',
+        44: 'Gấp mũi nhọn.',
+        45: 'Gấp vào trong.',
+        46: 'Ép phẳng.',
+        47: 'Gấp đôi phần đầu.',
+        48: 'Lật 180°.',
+        49: 'Gấp phần đầu.',
+        50: 'Được thân tháp pháo.',
+        51: 'Xoay 90°.',
+        52: 'Mở rộng phần giữa.',
+        53: 'Ấn phẳng.',
+        54: 'Ép phẳng.',
+        55: 'Xoay 180°.',
+        56: 'Gấp phần giữa.',
+        57: 'Cắt lỗ nhỏ ở giữa.',
+        58: 'Được lỗ gắn nòng.',
+        59: 'Phần 3: cuộn thành ống.',
+        60: 'Cuộn tròn giấy.',
+        61: 'Cắt ống.',
+        62: 'Được nòng pháo.',
+        63: 'Gắn vào thân.',
+        64: 'Xoay 180°.',
+        65: 'Giữ bằng kẹp.',
+        66: 'Gấp hai đầu vào.',
+        67: 'Gấp hai đầu.',
+        68: 'Ép phẳng.',
+        69: 'Gấp mép trên.',
+        70: 'Dựng lên.',
+        71: 'Mở lớp.',
+        72: 'Lật 180°.',
+        73: 'Ép xuống.',
+        74: 'Gấp mép dưới.',
+        75: 'Ấn vào.',
+        76: 'Ép phẳng.',
+        77: 'Lật 180°.',
+        78: 'Xoay 90°.',
+        79: 'Nhìn từ bên.',
+        80: 'Mở rộng hai bên.',
+        81: 'Kéo bốn góc ra.',
+        82: 'Ép tạo thân.',
+        83: 'Chỉnh thân.',
+        84: 'Làm bên kia.',
+        85: 'Mở rộng.',
+        86: 'Kéo bốn góc ra.',
+        87: 'Ép thân.',
+        88: 'Chỉnh thân.',
+        89: 'Xoay 90°.',
+        90: 'Gắn nòng pháo.',
+        91: 'Hoàn thành xe bọc thép.',
+    },
+})
+
 NAMES = {'car': 'Car', 'van': 'Van', 'whale': 'Whale', 'convertible': 'Convertible', 'knife': 'Knife',
          'ninja_face': 'Ninja Face', 'popper': 'Popper', 'rabbit': 'Rabbit', 'scattergun': 'Scattergun',
          'stealth_fighter_jet': 'Stealth Fighter Jet', 'banana': 'Banana', 'cat': 'Cat', 'claws': 'Claws',
@@ -1947,6 +2183,7 @@ collage.OPAQUE_PAGE.update({'magic_color_spin', 'origami_star'})
 collage.SKIN.update({'puppet_lips', 'crown', 'stress_ball'})
 collage.STYLIZE.update({'koi_fish', 'hummingbird', 'rose_box', 'bunny'})
 collage.STYLE_LIGHT.update({'hummingbird', 'rose_box', 'bunny'})
+collage.TAGS.update({'hummingbird', 'rose_box'})        # Before/After tags redrawn clean
 collage.STYLE_EXCLUDE.update({     # user allowed these steps close to the source so the creases read
     'rose_box': {37, 39},
     'bunny': {4, 5, 6, 7, 9, 12, 13, 14, 18, 20, 21, 23, 25, 26, 27, 28, 30, 31, 34, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46}})   # user: too abstract, creases unclear -> closer to the source
@@ -2055,7 +2292,7 @@ RECOLOUR = {
     'koi_fish': (26, 1.12, 1.12, None),          # red koi -> orange koi (white kept, wooden sticks kept)
     'ak_rifle': (0, 1, 1, None),               # see HUE_RULES: yellow -> wood brown, green -> gunmetal blue
     'hummingbird': (120, 0.95, 1.0, None),     # orange -> emerald green (final blue -> magenta)
-    'rose_box': (0, 1, 1, None),               # see HUE_RULES: red -> rose pink, green -> teal green
+    'rose_box': (0, 1, 1, None),               # see HUE_RULES: red -> rose pink, green -> azure blue
     'shotgun': (170, 0.85, 0.9, None),         # blue -> walnut brown
     'bunny': (-24, 1.05, 0.9, None),           # red -> raspberry pink (white kept, sticks kept)
     'handgun': (-35, 0.88, 0.9, None),         # blue -> teal steel
@@ -2072,7 +2309,7 @@ GREY_LO = {'elephant': 0.1}             # darker shades of the grey paper change
 # per hue range: ((lo, hi) degrees, hue shift, lightness factor, saturation factor) - models with two papers
 HUE_RULES = {
     'ak_rifle': [((40, 75), -22, 0.82, 0.85), ((80, 160), 105, 0.85, 0.55)],
-    'rose_box': [((340, 360), -18, 1.0, 1.0), ((0, 15), -18, 1.0, 1.0), ((70, 160), 50, 0.95, 1.0)],
+    'rose_box': [((340, 360), -18, 1.0, 1.0), ((0, 15), -18, 1.0, 1.0), ((55, 175), 112, 1.1, 1.15)],
     'rasengan_shuriken': [((180, 250), -40, 0.97, 1.0), ((260, 345), -75, 1.05, 1.2)],
     'box_with_lid': [((60, 160), 110, 1.0, 0.8), ((165, 235), 150, 0.97, 1.0)],
     'magic_color_spin': [((320, 360), 18, 1.0, 1.25), ((0, 15), 18, 1.0, 1.15), ((180, 245), -28, 0.97, 1.05),
@@ -2097,6 +2334,54 @@ LIGHT_MAX = {'squid': 0.72}      # lighter than this is the cream back of the sh
 DARK_TO = {'ninja_face': (222, 0.38, 0.30), 'crown': (228, 0.42, None)}   # None: keep the shading     # (hue, saturation, lightness of the flat sheet)
 KEEP = {'#D9342B', '#8E8B86', '#A9A6A0', '#1E2433', '#FBF7EF', '#FFFDF8', '#0F8B8D', '#000000', '#FFFFFF', '#4A3B28', '#3A2A18', '#2A1E10'}
 
+
+# batch: fox, eagle, armored_vehicle (photo steps, moderate style)
+NAMES.update({'fox': 'Fox', 'eagle': 'Eagle', 'armored_vehicle': 'Armored Vehicle'})
+MODELS.update({'fox': ('#E8392C', None), 'eagle': ('#D4A955', None), 'armored_vehicle': ('#E8962E', None)})
+COLLAGE.update({'fox': None, 'eagle': None, 'armored_vehicle': None})
+collage.STYLIZE.update({'fox', 'eagle', 'armored_vehicle'})
+collage.STYLE_LIGHT.update({'fox', 'eagle', 'armored_vehicle'})
+collage.TAGS.update({'eagle', 'armored_vehicle'})
+SKIP_HUE['armored_vehicle'] = [(15, 40)]; SKIP_CMAX['armored_vehicle'] = 0.3   # the hand in step 16 keeps its skin
+collage.STYLE_EXCLUDE['armored_vehicle'] = {16}   # real hand: finer colour split so skin and paper do not mix
+MIN_CHROMA['eagle'] = 0.16      # warm shade on the white side stays white
+STEP_KEY = {('armored_vehicle', 16): 'armored_vehicle_hand'}   # step with a real hand: own colour rule
+collage.GHOST_ERASE.add('eagle')                 # faded labels mid-animation: dropped
+collage.GREY_TABLE.update({'eagle_56', 'eagle_58', 'eagle_59', 'eagle_76'})   # grey photo panels -> white page
+collage.TABLE_HI.update({'eagle_56': 0.82, 'eagle_58': 0.82, 'eagle_59': 0.82, 'eagle_76': 0.82})
+collage.MANUAL_TAGS.update({'eagle_42': [[230, 300, 560, 370, 'before'], [700, 300, 1130, 370, 'after']],
+                            'eagle_44': [[220, 268, 650, 345, 'before']],
+                            'eagle_53': [[270, 945, 500, 1000, 'after']],
+                            'eagle_54': [[40, 880, 360, 968, 'after']],
+                            'eagle_55': [[230, 22, 520, 88, 'before'], [280, 950, 520, 1004, 'after']],
+                            'eagle_56': [[500, 600, 770, 678, 'after']],
+                            'eagle_65': [[480, 850, 630, 910, 'after']],
+                            'eagle_69': [[770, 675, 965, 740, 'after']],
+                            'eagle_70': [[615, 825, 765, 890, 'after']]})
+collage.MANUAL_ERASE.update({     # faded (mid-animation) words, numbers and symbols
+    'eagle_16': [[440, 205, 500, 315]], 'eagle_18': [[430, 140, 490, 250]],   # icon remnant left of the Then tag
+    'eagle_41': [[596, 365, 920, 455], [515, 765, 605, 850], [1035, 775, 1090, 840], [95, 355, 170, 450]],
+    'eagle_43': [[600, 830, 720, 890], [190, 25, 250, 80]],
+    'eagle_52': [[260, 925, 390, 985]],
+    'eagle_53': [[260, 935, 510, 1010], [930, 340, 990, 400], [535, 810, 590, 865]],
+    'eagle_54': [[20, 195, 300, 300], [530, 360, 665, 470], [20, 870, 380, 1060], [90, 960, 200, 1070, 'all'], [570, 150, 615, 400]],
+    'eagle_55': [[200, 15, 530, 95], [270, 940, 530, 1012], [930, 1130, 990, 1195]],
+    'eagle_56': [[490, 590, 780, 690]],
+    'eagle_65': [[200, 55, 400, 110], [470, 840, 640, 918], [675, 775, 725, 830]],
+    'eagle_67': [[190, 30, 380, 90], [910, 1130, 970, 1195]],
+    'eagle_69': [[280, 60, 560, 130], [760, 665, 975, 750], [556, 755, 680, 830]],
+    'eagle_70': [[250, 45, 500, 115], [605, 815, 775, 898]],
+    'eagle_77': [[330, 680, 380, 720]]})
+RECOLOUR.update({'fox': (0, 1, 1, None),          # see HUE_RULES: red -> fox orange (white, sticks kept)
+                 'eagle': (0, 1, 1, None),        # see HUE_RULES: golden kraft -> chestnut brown (orange arrows kept)
+                 'armored_vehicle': (0, 1, 1, None)})   # see HUE_RULES: orange -> olive army green
+HUE_RULES.update({'fox': [((340, 360), 24, 1.0, 1.0), ((0, 16), 24, 1.0, 1.0)],
+                  'eagle': [((32, 62), -16, 0.8, 0.95), ((340, 360), 22, 0.8, 0.9), ((0, 12), 22, 0.8, 0.9)],
+                  'armored_vehicle': [((18, 48), 55, 0.82, 0.62), ((8, 18), 62, 1.1, 0.55, 0.26)]})   # deep shadow of the orange (hand skin is lighter)
+
+RECOLOUR['armored_vehicle_hand'] = RECOLOUR['armored_vehicle']
+HUE_RULES['armored_vehicle_hand'] = HUE_RULES['armored_vehicle']
+MIN_CHROMA['armored_vehicle_hand'] = 0.5      # skin (toned) reaches ~0.48: only the vivid orange paper changes
 
 def recolour(svg, key):
     import colorsys, re
@@ -2139,8 +2424,9 @@ def recolour(svg, key):
         if max(r, g, b) - min(r, g, b) < MIN_CHROMA.get(key, 0) or ll > LIGHT_MAX.get(key, 2):
             return h
         if key in HUE_RULES:
-            for (lo, hi), dh2, fl2, fs2 in HUE_RULES[key]:
-                if lo <= hh * 360 <= hi:
+            for rule in HUE_RULES[key]:             # optional 5th item: only shades this dark or darker
+                (lo, hi), dh2, fl2, fs2 = rule[:4]
+                if lo <= hh * 360 <= hi and ll <= (rule[4] if len(rule) > 4 else 2):
                     if key in LIGHT_SOFT and ll > 0.78:     # pale sheets: a smaller hue step, else cream turns tan
                         dh2, fl2, fs2 = 0, 1.07, 1.25
                     rgb = colorsys.hls_to_rgb((hh + dh2 / 360) % 1, max(0, min(1, ll * fl2)), max(0, min(1, ss * fs2)))
@@ -2176,7 +2462,7 @@ def build(key):
         st = range(1, n) if st is None else range(1, n + 1) if st == 'all' else st
         for i in st:
             F[i - 1] = collage.body(f'{key}_{i}')
-    return [K.Raw(recolour(b, key)) for b in F]
+    return [K.Raw(recolour(b, STEP_KEY.get((key, i), key))) for i, b in enumerate(F, 1)]
 
 
 def register(models):
