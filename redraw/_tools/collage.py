@@ -35,7 +35,22 @@ STYLE_MID = set()           # (with STYLE_LIGHT) further from the source: fewer 
 STYLE_EXCLUDE = {}          # model -> steps drawn close to the source (no illustration mode)         # milder illustration: more tones so creases read, finer shapes, closer to the source
 ADAPT_TABLE = set()         # table found by its own measured grey (white paper in shade stays paper)
 TABLE_HI = {}               # model -> lightest grey that is still table (default 0.72)
+SHADE_REACH = {}            # px the table reaches across thin white outlines (hand icons) to grey inside
+PILL_L = {}                 # label pills are darker than this (white outline icons on the table are not pills)
+NO_AUTO_TAGS = set()        # steps whose tags are only the MANUAL_TAGS ones
+CLOSE_ANY = set()
+MANUAL_FACES = {}           # step -> [[[x, y], ...], 'lt'|'dk']: flap layers lighter / darker (analysis px)
+FACE_PAPER = '#E8C7AE'      # flap layer base: a paper tone the model's recolour maps to its paper
+LINE_W = {}                 # step -> px radius of the manual fold lines
+MANUAL_LINES = {}           # step -> [[x0, y0, x1, y1]] (analysis px): fold edges drawn as straight lines
+EDGE_LINES = {}             # step -> (low, high) canny thresholds: faint flap edges drawn as soft lines
+ICON_HOLES = set()          # white outline icons on the table: the grey inside is table, not a printed mark
+HULL_SHEETS = set()         # steps: near-rectangular sheets get their convex outline (torn-looking edges)
+OBJ_CLOSE = {}              # px: close notches / slits in the sheets' outline (torn-looking edges, crease gaps)
+SHADE_LO = {}               # darkest grey still taken as table shadow (default 0.18; black sticks stay)
+SHADE_GROUND = set()        # darker table (shadows, vignetting) touching the table: ground too (colourless mid greys)
 TABLE_GROW = {}             # px the table reaches into cast shadows (default 5)
+NEUTRAL_INK = set()         # dark coloured paper (deep green shade): only colourless marks are ink, grain specks are not
 NO_THIN_RED = set()         # drawn hands whose reddish outlines are not symbols
 SRC_NAME = {}               # model key -> file prefix (when names clash)                  # colour clusters per model (default 14)
 
@@ -219,6 +234,65 @@ def _find_tags_shape(L, al):
     return tags
 
 
+def _fold_lines(L, paper, avoid, lo, hi, H, W):
+    """faint flap edges of a photographed sheet: tone-step segments merged per line and grown to the sheet's
+    edge or the next fold, so each fold reads as one continuous straight line"""
+    import numpy as np
+    from scipy import ndimage
+    from skimage import feature, measure
+    e = feature.canny(L, sigma=2.0, low_threshold=lo, high_threshold=hi)
+    e &= ndimage.binary_erosion(paper, iterations=6) & ~avoid
+    lab = measure.label(e, connectivity=2)
+    cand = []
+    for r in measure.regionprops(lab):
+        if r.area >= 25 and r.eccentricity > 0.95 and r.axis_major_length >= 45:
+            c = r.coords.astype(float); cy, cx = c.mean(0)
+            o = r.orientation; dy, dx = np.cos(o), np.sin(o)
+            t = (c[:, 0] - cy) * dy + (c[:, 1] - cx) * dx
+            cand.append([np.array([cx + t.min() * dx, cy + t.min() * dy]), np.array([cx + t.max() * dx, cy + t.max() * dy])])
+    # merge segments on one line (same direction, close to the line), longest first
+    cand.sort(key=lambda q: -np.linalg.norm(q[1] - q[0]))
+    lines = []
+    for p0, p1 in cand:
+        d = (p1 - p0) / np.linalg.norm(p1 - p0); placed = False
+        for ln in lines:
+            q0, q1 = ln; u = (q1 - q0) / np.linalg.norm(q1 - q0)
+            ang = np.degrees(np.arccos(min(1, abs(np.dot(d, u)))))
+            nrm = np.array([-u[1], u[0]])
+            if ang < 6 and abs(np.dot(p0 - q0, nrm)) < 13 and abs(np.dot(p1 - q0, nrm)) < 13:
+                ts = [0, np.dot(q1 - q0, u), np.dot(p0 - q0, u), np.dot(p1 - q0, u)]
+                ln[0], ln[1] = q0 + min(ts) * u, q0 + max(ts) * u; placed = True; break
+        if not placed:
+            lines.append([p0.copy(), p1.copy()])
+    lines = [l for l in lines if np.linalg.norm(l[1] - l[0]) >= 60]
+    lines.sort(key=lambda q: -np.linalg.norm(q[1] - q[0]))
+    inside = ndimage.binary_erosion(paper, iterations=2)
+    drawn = np.zeros((H, W), bool); out = []
+    dist_in = ndimage.distance_transform_edt(paper)
+    for p0, p1 in lines:                        # grow each end to the paper edge or the next fold
+        u = (p1 - p0) / np.linalg.norm(p1 - p0); ends = []
+        for p, sgn in ((p0, -1), (p1, 1)):
+            q = p.copy(); n = 0
+            while True:
+                nq = q + sgn * u; x, y = int(round(nq[0])), int(round(nq[1]))
+                if not (0 <= x < W and 0 <= y < H) or not inside[y, x]: break
+                if n > 4 and drawn[max(0, y - 3):y + 4, max(0, x - 3):x + 4].any():
+                    q = nq; break
+                q = nq; n += 1
+                if n > 600: break
+            ends.append(q)
+        a, b = ends
+        tt = np.linspace(0, 1, 40); pts = a[None] + tt[:, None] * (b - a)[None]
+        dd = dist_in[np.clip(pts[:, 1].round().astype(int), 0, H - 1), np.clip(pts[:, 0].round().astype(int), 0, W - 1)]
+        if np.median(dd) < 14:                    # runs along the sheet's outline: an edge, not a fold
+            continue
+        out.append((a, b))
+        from skimage.draw import line
+        rr, cc = line(int(round(a[1])), int(round(a[0])), int(round(b[1])), int(round(b[0])))
+        ok = (rr >= 0) & (rr < H) & (cc >= 0) & (cc < W); drawn[rr[ok], cc[ok]] = True
+    return out
+
+
 def analyze(name, size=1200):
     fn = os.path.join(DATA, f'col_{name}.json')
     if os.path.exists(fn):
@@ -252,7 +326,7 @@ def analyze(name, size=1200):
         lab_w = measure.label(wtext)
         szw = np.bincount(lab_w.ravel()); szw[0] = 0
         wtext &= (szw[lab_w] >= 4) & (szw[lab_w] < 0.001 * H * W)
-        pill = ndimage.binary_closing(ndimage.binary_dilation(wtext, iterations=7), iterations=4) & (L < 0.55) | wtext
+        pill = ndimage.binary_closing(ndimage.binary_dilation(wtext, iterations=7), iterations=4) & (L < PILL_L.get(name, PILL_L.get(base, 0.55))) | wtext
         if base in ADAPT_TABLE:
             ring = np.zeros_like(L, bool); ring[:6] = ring[-6:] = True; ring[:, :6] = ring[:, -6:] = True
             Lt = float(np.median(L[ring & (sat < 0.1) & (L > 0.2) & (L < 0.8)]))
@@ -266,18 +340,43 @@ def analyze(name, size=1200):
         lab_d = measure.label(dark)
         szd = np.bincount(lab_d.ravel()); szd[0] = 0
         dark &= szd[lab_d] < 0.0015 * H * W                             # small marks only, not cast shadows
+        if base in ICON_HOLES or name in ICON_HOLES:                    # grey inside a white outline icon (hand) is not a printed mark
+            brt = L > 0.75
+            for r in measure.regionprops(measure.label(dark)):
+                y0, x0, y1, x1 = r.bbox
+                y0, x0, y1, x1 = max(0, y0 - 5), max(0, x0 - 5), min(H, y1 + 5), min(W, x1 + 5)
+                m_ = np.zeros((y1 - y0, x1 - x0), bool); m_[r.coords[:, 0] - y0, r.coords[:, 1] - x0] = True
+                ring = morphology.binary_dilation(m_, morphology.disk(3)) & ~m_
+                if brt[y0:y1, x0:x1][ring].mean() > 0.35:
+                    dark[y0:y1, x0:x1] &= ~m_
         ground &= ~ndimage.binary_dilation(dark, iterations=2)
         # cast shadows and soft edges next to the table are table too (a few px, so tools and arrows stay)
         tl = (sat < 0.14) & (L > 0.24) & (L < (Lt + 0.15 if base in ADAPT_TABLE else TH + 0.02)) & \
             ~ndimage.binary_dilation(dark, iterations=2)
         ground |= ndimage.binary_dilation(ground, iterations=TABLE_GROW.get(base, 5), mask=tl & ~pill)
         ground &= ~pill
+        if base in SHADE_GROUND or name in SHADE_GROUND:
+            sh_ = (sat < 0.1) & (L > SHADE_LO.get(base, 0.18)) & (L < 0.66) & ~pill & ~ndimage.binary_dilation(dark, iterations=1)
+            sh_ = morphology.binary_opening(sh_ & ~ground, morphology.disk(2))     # only the grey not yet ground
+            lab_s = measure.label(sh_)
+            touch = np.unique(lab_s[ndimage.binary_dilation(ground, iterations=SHADE_REACH.get(base, 2)) & sh_])
+            bright = L > 0.7
+            for t in touch[touch > 0]:
+                r_ = lab_s == t
+                ys, xs = np.nonzero(r_)
+                y0, y1, x0, x1 = max(0, ys.min() - 14), min(H, ys.max() + 15), max(0, xs.min() - 14), min(W, xs.max() + 15)
+                m_ = r_[y0:y1, x0:x1]
+                ring = morphology.binary_dilation(m_, morphology.disk(12)) & ~morphology.binary_dilation(m_, morphology.disk(4))
+                if bright[y0:y1, x0:x1][ring].mean() > 0.65:
+                    continue                      # shade of a crease inside a white sheet: paper
+                ground |= r_
     lab_g = measure.label(ground)
     keep = set(np.unique(np.concatenate([lab_g[0], lab_g[-1], lab_g[:, 0], lab_g[:, -1]]))) - {0}
     sz = np.bincount(lab_g.ravel()); sz[0] = 0
     ground = np.isin(lab_g, list(keep)) if on_table else (np.isin(lab_g, list(keep)) | (al < 0.5))
     if base in OPAQUE_PAGE:
         ground = lab_g > 0                       # white page shows through closed arrow loops too
+    erased_ng = np.zeros_like(ground)
     erased = np.zeros_like(ground)               # faded marks dropped on purpose: no faint-text pass brings them back
     if base in GHOST_ERASE:                      # small islands with no paper colour and almost no solid ink
         ng = ~ground
@@ -293,7 +392,9 @@ def analyze(name, size=1200):
         x0, y0, x1, y1 = bx[:4]
         m = np.ones_like(sat[y0:y1, x0:x1], bool) if bx[4:] == ['all'] else sat[y0:y1, x0:x1] < 0.15
         ground[y0:y1, x0:x1] |= m; erased[y0:y1, x0:x1] |= m
-    tags = _find_tags(L, al, sat) if base in TAGS else []
+        if bx[4:] != ['keepghost']:               # 'keepghost': white outline icons there stay as light lines
+            erased_ng[y0:y1, x0:x1] |= m
+    tags = _find_tags(L, al, sat) if (base in TAGS or name in TAGS) and name not in NO_AUTO_TAGS else []
     tags += [list(t) for t in MANUAL_TAGS.get(name, [])]
     tagm = np.zeros_like(ground)
     for x0, y0, x1, y1, kd in tags:                  # a little wider on the icon side: torn icon bits go too
@@ -301,6 +402,23 @@ def analyze(name, size=1200):
         tagm[max(0, y0 - 3):y1 + 3, max(0, x0 - (e if kd == 'before' else 3)):x1 + (e if kd == 'after' else 3)] = True
     ground |= tagm
     obj = ~ground
+    if OBJ_CLOSE.get(name, OBJ_CLOSE.get(base)):    # each big sheet on its own: nothing gets bridged to its neighbours
+        rc = OBJ_CLOSE.get(name, OBJ_CLOSE.get(base))
+        lab_c = measure.label(obj & ~tagm)
+        szc = np.bincount(lab_c.ravel()); szc[0] = 0
+        big = szc[lab_c] > 0.01 * H * W
+        add = morphology.binary_closing(big, morphology.disk(rc)) & ~obj & ~tagm & ((L > 0.7) | (name in CLOSE_ANY))   # bright slits only, not the table (CLOSE_ANY: shaded slits too)
+        add &= ~ndimage.binary_dilation(obj & ~big, iterations=8)     # no bridge to tags, numbers, small parts
+        obj |= add
+        ground &= ~obj
+    hull_add = np.zeros_like(obj)
+    if name in HULL_SHEETS:
+        lab_c = measure.label(obj & ~tagm)
+        for r in measure.regionprops(lab_c):
+            if r.area > 0.03 * H * W and r.solidity > 0.9:
+                y0, x0, y1, x1 = r.bbox
+                hull_add[y0:y1, x0:x1] |= r.convex_image & ~obj[y0:y1, x0:x1] & ~tagm[y0:y1, x0:x1]
+        obj |= hull_add; ground &= ~obj
     if on_table and base in ADAPT_TABLE:          # lighter table at the photo's edge (vignetting): grey, touching the border
         lab_e = measure.label(obj)
         edge_ids = set(np.unique(np.concatenate([lab_e[0], lab_e[-1], lab_e[:, 0], lab_e[:, -1]]))) - {0}
@@ -316,6 +434,7 @@ def analyze(name, size=1200):
         thin = light & ~morphology.binary_opening(light, morphology.disk(3))
         ghost = thin & (ndimage.uniform_filter(ground.astype(float), 15) > 0.45)
         ghost = morphology.remove_small_objects(ghost, max_size=12)
+        ghost &= ~erased_ng & ~tagm
         obj &= ~ghost
     # ink: dark and darker than its surroundings, not saturated
     if base in DARK_PAPER:
@@ -326,8 +445,12 @@ def analyze(name, size=1200):
         ink = obj & (((L < 0.25) & (sat < 0.35)) | ((L < 0.55) & (L < Lm - 0.18) & (sat < 0.18)))
     else:
         ink = obj & (((L < 0.3) & (sat < 0.45)) | ((L < 0.6) & (L < Lm - 0.12) & (sat < 0.3)))
+    if base in NEUTRAL_INK:
+        ink &= sat < 0.12
     lab_i = measure.label(ink)
     szi = np.bincount(lab_i.ravel()); szi[0] = 0
+    if base in NEUTRAL_INK:
+        ink &= szi[lab_i] >= 15
     ink &= szi[lab_i] >= (15 if base in DARK_PAPER or S else 3) if not SL else szi[lab_i] >= 18     # paper grain specks are not lines
     thick = morphology.binary_opening(ink, morphology.disk(3))      # filled dark areas (shadows, label pills) are paper
     if base in OPAQUE_PAGE:
@@ -366,7 +489,7 @@ def analyze(name, size=1200):
         red = ndimage.binary_closing(red, iterations=1) & obj
     mx = rgb.max(2); hue = color.rgb2hsv(rgb)[..., 0] * 360
     thin_red = obj & ((hue > 335) | (hue < 12)) & ((mx - rgb.min(2)) / np.maximum(mx, 1e-3) > 0.25) & (rgb[..., 0] > 0.5)
-    if base not in SKIN and base not in NO_THIN_RED:
+    if base not in SKIN and base not in NO_THIN_RED and name not in NO_THIN_RED:
         red |= thin_red & (ndimage.uniform_filter(thin_red.astype(float), 9) < 0.5)    # thin pale red arrows
     red = morphology.remove_small_objects(red, max_size=30 if base in SKIN else 4)
     # specks: tiny bits with no line in them (table grain, shadow crumbs)
@@ -399,7 +522,7 @@ def analyze(name, size=1200):
     fill &= ~rim; obj &= ~rim; ground |= rim
     lab = color.rgb2lab(filters.gaussian(rgb, 0.9 if EX else 2.8 if SM else 1.6 if SL else 3.2 if S else 2.2 if base in PHOTO_SMOOTH else 1.2, channel_axis=-1))   # smooth paper grain before clustering
     X = lab[fill]
-    k = K_COL.get(base, 8 if SM else 14 if SL else 8 if S else 22 if EX else 16)
+    k = K_COL.get(name) or K_COL.get(base, 8 if SM else 14 if SL else 8 if S else 22 if EX else 16)
     rng = np.random.default_rng(7)
     smp = X[rng.choice(len(X), min(40000, len(X)), replace=False)]
     C = [smp[0]]
@@ -413,6 +536,7 @@ def analyze(name, size=1200):
     lbl = np.full((H, W), 255, np.uint8)
     lbl[fill] = ((X[:, None] - C[None]) ** 2).sum(2).argmin(1)
     lbl[fill & ndimage.binary_dilation(ink | red, iterations=2)] = 255   # soft rims of lines take the paper colour
+    lbl[hull_add & fill] = 255                     # filled-in edge: colour of the sheet next to it
     if base in PHOTO_SMOOTH:                       # the cut-out edge is blended with white: take colours from inside
         lbl[fill & (ndimage.distance_transform_edt(obj) <= 7)] = 255
     idx = ndimage.distance_transform_edt(lbl == 255, return_distances=False, return_indices=True)
@@ -433,7 +557,29 @@ def analyze(name, size=1200):
     szi = np.bincount(lab_i.ravel()); szi[0] = 0
     small = (szi[lab_i] > 0) & (szi[lab_i] < 40)
     ink_g = ink | morphology.binary_dilation(small, morphology.disk(1))
-    d = dict(size=[W0, H0], papers=papers, tags=[[x0 / s, y0 / s, x1 / s, y1 / s, k] for x0, y0, x1, y1, k in tags],
+    soft = np.zeros_like(obj)
+    if name in MANUAL_LINES:                       # fold edges read off the source photo: straight, continuous
+        from skimage.draw import line as _line
+        segs = np.zeros_like(obj)
+        for x0_, y0_, x1_, y1_ in MANUAL_LINES[name]:
+            rr, cc = _line(int(round(y0_)), int(round(x0_)), int(round(y1_)), int(round(x1_)))
+            ok = (rr >= 0) & (rr < H) & (cc >= 0) & (cc < W)
+            segs[rr[ok], cc[ok]] = True
+        soft = morphology.binary_dilation(segs, morphology.disk(LINE_W.get(name, 2)))   # not clipped: flap tips may stick out
+    elif name in EDGE_LINES:                       # faint flap edges as continuous straight lines
+        from skimage.draw import line as _line
+        dark_ = L < 0.35
+        avoid = ndimage.binary_dilation(ink | red | text | dark_, iterations=5)
+        paper_ = ndimage.binary_fill_holes(obj & ~tagm & ~ndimage.binary_dilation(dark_, iterations=2))
+        paper_ &= ~ndimage.binary_dilation(ink | red, iterations=1)    # folds end at the centre line / ink, they do not cross it
+        segs = np.zeros_like(obj)
+        for a_, b_ in _fold_lines(L, paper_, avoid, EDGE_LINES[name][0], EDGE_LINES[name][1], H, W):
+            rr, cc = _line(int(round(a_[1])), int(round(a_[0])), int(round(b_[1])), int(round(b_[0])))
+            ok = (rr >= 0) & (rr < H) & (cc >= 0) & (cc < W)
+            segs[rr[ok], cc[ok]] = True
+        soft = morphology.binary_dilation(segs, morphology.disk(2)) & ndimage.binary_erosion(obj, iterations=2)
+    d = dict(faces=[dict(pts=[(x_ / s, y_ / s) for x_, y_ in f_[0]], tone=f_[1]) for f_ in MANUAL_FACES.get(name, [])],
+             soft=_trace(soft, 0.6, 0.5, 4, s), size=[W0, H0], papers=papers, tags=[[x0 / s, y0 / s, x1 / s, y1 / s, k] for x0, y0, x1, y1, k in tags],
              ink=_trace(ink_g, 0.5, 0.4, 2, s),
              red=_trace(red |
                         morphology.binary_dilation(red & (ndimage.distance_transform_edt(red) < 1.5),
@@ -563,4 +709,10 @@ def body(name, box=(24, 24, 776, 776)):
     red = f'<path d="{dd(d["red"])}" fill="#D9342B" fill-rule="evenodd"/>'
     text = f'<path d="{dd(d.get("text", []))}" fill="{INK}" fill-opacity="0.85" fill-rule="evenodd"/>' if d.get('text') else ''
     ghost = f'<path d="{dd(d.get("ghost", []))}" fill="#A9A6A0" fill-rule="evenodd"/>' if d.get('ghost') else ''
-    return f'<g filter="url(#tex)">{fills}</g>{ghost}{edge}{text}{red}{ink}{tg}'
+    soft = f'<path d="{dd(d.get("soft", []))}" fill="{INK}" fill-opacity="0.9" fill-rule="evenodd"/>' if d.get('soft') else ''
+    faces = ''
+    for f_ in d.get('faces', []):                 # flap layers: paper colour (recoloured), then a light / dark veil
+        pd = dd([f_['pts']])
+        faces += (f'<path d="{pd}" fill="{FACE_PAPER}"/>' +
+                  (f'<path d="{pd}" fill="#FFFFFF" fill-opacity="0.38"/>' if f_['tone'] == 'lt' else f'<path d="{pd}" fill="#000000" fill-opacity="0.12"/>'))
+    return f'<g filter="url(#tex)">{fills}{faces}</g>{soft}{ghost}{edge}{text}{red}{ink}{tg}'

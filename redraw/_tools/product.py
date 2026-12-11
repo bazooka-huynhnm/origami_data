@@ -2332,6 +2332,7 @@ SKIP_CMAX = {'hummingbird': 0.42}   # skin is muted; vivid orange in the same hu
 SOFT_CHROMA = {'squid': (0.2, 0.34)}
 LIGHT_MAX = {'squid': 0.72}      # lighter than this is the cream back of the sheet: kept
 DARK_TO = {'ninja_face': (222, 0.38, 0.30), 'crown': (228, 0.42, None)}   # None: keep the shading     # (hue, saturation, lightness of the flat sheet)
+FLAT_TO = {}
 KEEP = {'#D9342B', '#8E8B86', '#A9A6A0', '#1E2433', '#FBF7EF', '#FFFDF8', '#0F8B8D', '#000000', '#FFFFFF', '#4A3B28', '#3A2A18', '#2A1E10'}
 
 
@@ -2432,6 +2433,8 @@ def recolour(svg, key):
                     rgb = colorsys.hls_to_rgb((hh + dh2 / 360) % 1, max(0, min(1, ll * fl2)), max(0, min(1, ss * fs2)))
                     return '#%02X%02X%02X' % tuple(int(round(v * 255)) for v in rgb)
             return h
+        if key in FLAT_TO:                      # one flat paper colour: the drawn folds carry the structure
+            return FLAT_TO[key]
         nh = (hh + dh / 360) % 1
         fl_, fs_ = fl, fs
         if key in LIGHT_SOFT and ll > 0.78:
@@ -2477,3 +2480,112 @@ def register(models):
         if key in SRC_NAME:
             xmas.SRC_NAME[key] = threed.SRC_NAME[key] = collage.SRC_NAME[key] = SRC_NAME[key]
         models[key] = dict(figs=(lambda key=key: build(key)), accent=recolour(MODELS[key][0], key), desc=DESC[key])
+
+
+# mantis: hand-drawn steps whose paper shapes differed from the source are traced instead (user, 2026-12-11)
+MANTIS_TRACE = (8, 10, 11)
+
+
+def _mantis():
+    import insects
+    F = insects.mantis()
+    for i in MANTIS_TRACE:
+        F[i - 1] = K.Raw(recolour(xmas.body(f'mantis_{i}', None), 'mantis'))
+    return F
+
+
+_register0 = register
+
+
+def register(models):
+    _register0(models)
+    xmas.SRC_OF['mantis'] = SRC
+    xmas.SYMBOL_RED['mantis'] = True
+    models['mantis']['figs'] = _mantis
+RECOLOUR['mantis'] = (0, 0.88, 0.75, None)      # traced lime -> the hand-drawn steps' green
+xmas.CLEAN.add('mantis'); xmas.GRAINY.add('mantis')    # even creases, no paper-grain specks
+xmas.NO_SIDE_SHADE.add('mantis')
+COLLAGE.update({'cat': [9], 'grass': [9], 'whale': [7], 'van': [7]})   # finished photos: collage redraw (no black gaps / smudges)
+collage.NEUTRAL_INK.update({'grass'}); collage.NO_THIN_RED.update({'whale'})   # grass: grain of the dark green is not ink; whale: pink cheek is not a red arrow
+collage.K_COL.update({'grass': 5, 'cat': 9})          # flat paper photos: fewer tones, no blotches
+xmas.CLEAN.update({'van_1', 'van_2', 'van_3', 'van_4', 'van_5'})   # creases / arrows as clean thin lines (no grey smudge)
+COLLAGE['van'] = [6, 7]                   # dark textured windows: collage keeps them dark and clean
+collage.MANUAL_ERASE['van_6'] = [[0, 0, 1040, 10, 'all']]      # page rule along the top edge
+# scorpion final photo: the dark red-brown shade stays dark (it turned green with the 160 deg hue step)
+STEP_KEY[('scorpion', 35)] = 'scorpion_final'
+RECOLOUR['scorpion_final'] = RECOLOUR['scorpion']; MIN_CHROMA['scorpion_final'] = MIN_CHROMA['scorpion']
+SKIP_HUE['scorpion_final'] = SKIP_HUE['scorpion'] + [(0, 5), (330, 360)]
+# shark 21: the finger keeps its skin (pinker and more vivid than the peach paper: hue < 22)
+STEP_KEY[('shark', 21)] = 'shark_hand'
+RECOLOUR['shark_hand'] = RECOLOUR['shark']; MIN_CHROMA['shark_hand'] = MIN_CHROMA['shark']
+SKIP_HUE['shark_hand'] = [(0, 21), (340, 360)]
+collage.SHADE_GROUND.update({'shark', 'kunai_1', 'kunai_2', 'kunai_3'})     # dark table bits by the sticks / under the paper are not paper
+# kunai (user, 2026-12-11): steps 1-3 cast shadows and torn-looking sheets, 5-6 fold highlight splitting the sheet, 16 tag
+collage.SHADE_LO['kunai'] = 0.04                   # deep cast shadow under the sheets (no black tools in these steps)
+collage.SHADE_REACH['kunai'] = 14                  # hand icons: the grey inside the white outline is table
+collage.PILL_L.update({'kunai_1': 0.3, 'kunai_2': 0.3, 'kunai_3': 0.3})      # white outline icons are not label pills
+collage.ICON_HOLES.update({'kunai_1', 'kunai_2', 'kunai_3'})
+collage.MANUAL_ERASE.update({'kunai_1': [[495, 470, 600, 565, 'keepghost']], 'kunai_3': [[455, 290, 560, 400, 'keepghost']]})   # hand icons in the cast shadow
+collage.TAGS.update({'kunai_1', 'kunai_2', 'kunai_3', 'kunai_5'})            # Before / After tags redrawn clean
+collage.OBJ_CLOSE.update({'kunai_1': 12, 'kunai_2': 12, 'kunai_3': 12, 'kunai_5': 22, 'kunai_6': 22})
+collage.CLOSE_ANY.update({'kunai_5', 'kunai_6'})   # the slit along the fold is shade, not a gap
+collage.HULL_SHEETS.update({'kunai_1', 'kunai_5'}) # after sheet reads as one clean rectangle
+collage.NO_AUTO_TAGS.add('kunai_16')
+collage.MANUAL_TAGS['kunai_16'] = [[8, 6, 238, 56, 'before'], [30, 834, 240, 888, 'after']]   # tag moved clear of the photo
+collage.MANUAL_ERASE['kunai_16'] = [[0, 0, 262, 98, 'all'], [0, 820, 262, 900]]
+collage.K_COL.update({'shark_7': 30, 'shark_8': 30})     # user: the faint flap edges of the kite must show (more tones)
+# scorpion final photo (user): copper paper -> sea blue, its dark shade -> deep navy (not green, not black)
+HUE_RULES['scorpion_final'] = [((0, 45), 198, 0.92, 0.85), ((320, 360), 235, 0.85, 0.8)]
+SKIP_HUE['scorpion_final'] = []; MIN_CHROMA['scorpion_final'] = 0.04
+collage.NO_THIN_RED.add('scorpion_35')                       # copper edges are not red arrows
+HUE_RULES['scorpion_final'] = [((0, 45), 178, 0.92, 0.85), ((320, 360), 210, 0.85, 0.8)]   # sea blue, deep navy shade
+# shark 6-8 (user): faint flap edges of the kite as continuous lines, read off the source photos (analysis px, 1200 wide)
+collage.MANUAL_LINES.update({
+    'shark_6': [[297, 416, 175, 537], [303, 418, 430, 548],
+                [889, 421, 790, 492], [888, 425, 793, 645], [898, 428, 984, 648], [898, 423, 1025, 552]],
+    'shark_7': [[192, 497, 298, 430], [297, 440, 207, 648], [312, 440, 396, 650], [310, 430, 435, 558],
+                [768, 560, 897, 442], [900, 442, 1033, 562], [872, 505, 927, 505], [872, 505, 897, 575],
+                [927, 505, 897, 575], [872, 507, 805, 650], [927, 507, 995, 650]],
+    'shark_8': [[198, 538, 30, 700], [205, 540, 370, 697], [170, 623, 240, 623], [170, 623, 199, 707],
+                [240, 623, 199, 707], [165, 625, 85, 798], [240, 627, 318, 798],
+                [598, 532, 448, 688], [605, 532, 758, 690], [600, 569, 483, 800], [608, 571, 716, 800], [578, 626, 625, 626],
+                [1000, 537, 853, 695], [1012, 537, 1165, 688], [977, 617, 1043, 617], [977, 617, 1005, 683],
+                [1043, 617, 1005, 683], [977, 620, 900, 800], [1043, 620, 1123, 800]]})
+# shark 9-12 (user): blotchy paper and missing fold edges -> fewer tones, folds read off the source photos
+collage.K_COL.update({'shark_9': 8, 'shark_10': 8, 'shark_11': 8, 'shark_12': 8})
+collage.MANUAL_LINES.update({
+    'shark_9': [[193, 290, 25, 462], [197, 290, 365, 456], [163, 377, 230, 377], [163, 377, 193, 450], [230, 377, 193, 450],
+                [163, 380, 77, 583], [230, 380, 317, 583],
+                [595, 317, 430, 472], [598, 320, 773, 469], [561, 400, 638, 400], [561, 400, 601, 473], [638, 400, 601, 473],
+                [561, 403, 485, 573], [638, 403, 725, 570],
+                [200, 943, 22, 1042], [203, 943, 383, 1040], [160, 1000, 233, 1000], [160, 1000, 193, 1043], [233, 1000, 193, 1043],
+                [160, 1003, 80, 1117], [233, 1003, 320, 1113],
+                [598, 880, 445, 1020], [605, 880, 771, 1053], [601, 920, 575, 950], [575, 950, 578, 980], [578, 981, 631, 983],
+                [631, 983, 635, 953], [635, 953, 601, 920], [578, 983, 478, 1173], [631, 983, 725, 1173]],
+    'shark_10': [[300, 396, 156, 528], [304, 400, 448, 556], [304, 436, 284, 482], [304, 436, 328, 482], [284, 496, 328, 496],
+                 [284, 496, 193, 660], [328, 496, 404, 660],
+                 [900, 400, 772, 504], [900, 400, 1046, 543], [796, 644, 1008, 648]],
+    'shark_11': [[296, 400, 168, 504], [296, 400, 424, 524], [188, 648, 404, 648],
+                 [776, 507, 912, 543], [850, 464, 914, 544], [922, 544, 1055, 498], [974, 456, 922, 544], [810, 644, 1018, 648]],
+    'shark_12': [[168, 508, 300, 544], [240, 464, 300, 540], [312, 544, 440, 504], [364, 456, 316, 540],
+                 [896, 428, 874, 486], [896, 428, 940, 488], [876, 488, 940, 488],
+                 [756, 496, 848, 524], [832, 456, 860, 484], [940, 488, 960, 456], [944, 520, 1040, 490],
+                 [860, 532, 797, 643], [944, 532, 1004, 644]]})
+for _i in (9, 10, 11, 12):
+    STEP_KEY[('shark', _i)] = 'shark_flat'
+RECOLOUR['shark_flat'] = RECOLOUR['shark']; MIN_CHROMA['shark_flat'] = MIN_CHROMA['shark']
+FLAT_TO['shark_flat'] = '#A9CDEA'                  # shark 9-12: one flat blue, no light/shade blotches
+# shark 10-12 (user): folds still unclear -> full wing outlines, lighter flap layers, bolder lines
+collage.MANUAL_LINES['shark_11'] += [[774, 504, 850, 464], [1055, 498, 974, 456]]
+collage.MANUAL_LINES['shark_12'] += [[168, 508, 240, 464], [440, 504, 364, 456], [756, 496, 832, 456], [1040, 490, 960, 456],
+                                     [848, 524, 862, 488], [944, 520, 940, 488]]
+collage.LINE_W.update({'shark_10': 1, 'shark_11': 1, 'shark_12': 1})   # user: clear, not heavy
+collage.MANUAL_FACES.update({
+    'shark_10': [[[[284, 496], [328, 496], [304, 436]], 'lt'],
+                 [[[796, 644], [1008, 648], [900, 866]], 'lt'], [[[900, 400], [772, 504], [756, 548], [796, 644], [1008, 648], [1046, 543]], 'dk']],
+    'shark_11': [[[[188, 648], [404, 648], [296, 866]], 'lt'],
+                 [[[810, 644], [1018, 648], [904, 866]], 'lt'],
+                 [[[774, 504], [850, 464], [914, 544]], 'lt'], [[[1055, 498], [974, 456], [922, 544]], 'lt']],
+    'shark_12': [[[[168, 508], [240, 464], [300, 544]], 'lt'], [[[440, 504], [364, 456], [312, 544]], 'lt'],
+                 [[[756, 496], [832, 456], [862, 488], [848, 524]], 'lt'], [[[1040, 490], [960, 456], [940, 488], [944, 520]], 'lt'],
+                 [[[896, 428], [874, 486], [940, 488]], 'lt']]})

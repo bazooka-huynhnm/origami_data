@@ -76,11 +76,20 @@ LIGHT_DASH = {'fog'}                           # white dashed creases on colour:
 CLEAN |= {'torosaurus'}
 GRAINY.add('torosaurus')
 NO_SPECKS = {'modular_shuriken'}                # no dotted lines here: small loose ink bits are noise            # dark-skinned hands: brown shading is not ink
+# steps with printed labels: white counters of letters / gaps between them are ground, not paper
+TEXT_GAP = {'tank_1', 'toy_double_barrel_gun_1', 'toy_double_barrel_gun_2', 'toy_double_barrel_gun_7',
+            'ninja_men_4', 'ninja_men_5', 'ninja_men_6', 'ninja_men_8', 'ninja_men_15', 'ninja_men_16',
+            'fighter_jet_1', 'ak_rifle_1', 'ak_rifle_2', 'ak_rifle_25', 'ak_rifle_30',
+            'shotgun_1', 'shotgun_2', 'shotgun_10', 'shotgun_22', 'shotgun_27', 'shotgun_36', 'shotgun_39',
+            'handgun_1', 'handgun_2', 'handgun_6', 'handgun_11', 'handgun_27', 'handgun_35'}
+PAPER_SPECKS = {'toy_double_barrel_gun_1'}
+NO_SIDE_SHADE = {'pencil'}                      # symmetric flaps (both sides of the hair) keep one tone
 DEBUG = None                                  # dict: analyze() stores its masks here (no cache read/write)    # both sides coloured: any white is the ground
 
 
 def analyze(name, size=1000):
     base = name.rsplit('_', 1)[0]
+    CL = base in CLEAN or name in CLEAN       # CLEAN holds model keys or single steps ('van_1')
     src = SRC_OF.get(base, SRC)
     fn = os.path.join(DATA, f'xmas_{"p_" if src != SRC else ""}{name}.json')
     if os.path.exists(fn) and DEBUG is None:
@@ -125,18 +134,43 @@ def analyze(name, size=1000):
             if (m_ & ~band).sum() == 0:
                 light[m_] = True
         seal = np.zeros_like(light)
-        if base in CLEAN:                      # small gaps in a sheet's outline must not let the ground flood the sheet
+        if CL:                      # small gaps in a sheet's outline must not let the ground flood the sheet
             seal = morphology.binary_dilation(~light & (L < 0.75), morphology.disk(2 * lw))
         lab_l = measure.label(light & ~seal)
         bl = set(np.unique(np.concatenate([lab_l[0], lab_l[-1], lab_l[:, 0], lab_l[:, -1]]))) - {0}
         bgm = np.isin(lab_l, list(bl))
-        if base in CLEAN:                      # give the sealed rim back to the ground it touches
+        if CL:                      # give the sealed rim back to the ground it touches
             bgm = morphology.binary_dilation(bgm, morphology.disk(2 * lw + 1)) & light
         A = A & ~bgm
+    text_m = np.zeros((H, W), bool)
+    if name in TEXT_GAP:
+        lt = A & (rgb.min(2) > 0.78) & (sat < 0.1)
+        colp = A & ~lt & (L > 0.45) & (sat > 0.12)          # coloured paper
+        lab_g = measure.label(lt)
+        pad = 2 * lw + 2
+        for r in measure.regionprops(lab_g):
+            if r.area > 0.003 * H * W:
+                continue                       # a white sheet, not a letter gap
+            y0, x0, y1, x1 = r.bbox
+            y0, x0, y1, x1 = max(0, y0 - pad), max(0, x0 - pad), min(H, y1 + pad), min(W, x1 + pad)
+            m_ = lab_g[y0:y1, x0:x1] == r.label
+            ring = morphology.binary_dilation(m_, morphology.disk(2 * lw + 1)) & ~m_
+            if (ring & colp[y0:y1, x0:x1]).sum() < 0.08 * max(1, ring.sum()):   # only ink / ground around it
+                A[y0:y1, x0:x1] &= ~m_
+        lab_g = measure.label(A & (L < 0.55) & (sat < 0.25))     # the letters: no paper under them
+        for r in measure.regionprops(lab_g):
+            if r.area > 0.003 * H * W or r.bbox[2] - r.bbox[0] > 0.08 * H:
+                continue
+            y0, x0, y1, x1 = r.bbox
+            y0, x0, y1, x1 = max(0, y0 - pad), max(0, x0 - pad), min(H, y1 + pad), min(W, x1 + pad)
+            m_ = lab_g[y0:y1, x0:x1] == r.label
+            ring = morphology.binary_dilation(m_, morphology.disk(2 * lw + 1)) & ~m_
+            if (ring & colp[y0:y1, x0:x1]).sum() < 0.08 * max(1, ring.sum()):
+                text_m[y0:y1, x0:x1] |= morphology.binary_dilation(m_, morphology.disk(lw))
         rgb[bgm] = 1.0
     ink = A & (L < 0.45) & (sat < 0.3)
     Lm = None
-    if base in CLEAN:
+    if CL:
         Lm = ndimage.median_filter(L, size=6 * lw + 9)        # the paper around each pixel
         ink = A & (((L < INK_DARK.get(base, 0.3)) & (sat < 0.5)) | ((sat < 0.3) & (L < 0.55) & (L < Lm - 0.08)))
         # grey lines / dots on coloured paper: anti-aliasing mixes in the paper colour, but they stay
@@ -165,7 +199,7 @@ def analyze(name, size=1000):
         tinted = ink & (sat > 0.12)
         lab_t = measure.label(tinted)
         sz = np.bincount(lab_t.ravel()); sz[0] = 0
-        if base not in CLEAN:                              # CLEAN: faint specks are already out; small dots are dotted lines
+        if not CL:                              # CLEAN: faint specks are already out; small dots are dotted lines
             ink &= ~(tinted & (sz[lab_t] < 40))            # speckle of a textured coloured paper
     # coloured arrows, push triangles, scissors (red in these diagrams) are symbols: draw them in ink
     red = A & (rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2]) > 0.25) & (rgb[..., 0] > 0.55) & \
@@ -175,7 +209,7 @@ def analyze(name, size=1000):
     if base in RED_ON_PINK:
         rp_ = rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2])
         red = morphology.binary_dilation(A & (rp_ > 0.45) & (rgb[..., 0] > 0.6), morphology.disk(lw)) & A & (rp_ > 0.4)
-    if base in CLEAN and base not in RED_ON_PINK:  # anti-aliased edge of thin red arrows / circles
+    if CL and base not in RED_ON_PINK:  # anti-aliased edge of thin red arrows / circles
         weak = A & (rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2]) > 0.18) & (rgb[..., 0] > 0.5)
         if base in THIN_RED:                   # hairline red arrows: the pure-red core is broken, seed from paler red too
             red |= A & (rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2]) > 0.25) & (rgb[..., 0] > 0.6) & (rgb[..., 1] < 0.6)
@@ -215,7 +249,7 @@ def analyze(name, size=1000):
             width = 2 * ndimage.distance_transform_edt(m_).max()
             if width <= 3 * lw + 2 and r.major_axis_length > (20 if base in GRAINY else 12) * lw:   # long and thin: a crease line
                 soft_crease |= m_
-    if base in CLEAN:
+    if CL:
         # pale grey creases on a white sheet (L 0.6-0.93): too faint for the cluster step, they merge into the white
         Lw = ndimage.median_filter(L, size=6 * lw + 9)
         soft_crease |= A & ~ink & (sat < 0.1) & (L > 0.6) & (L < 0.965) & (Lw > 0.975) & (L < Lw - 0.025)
@@ -285,7 +319,7 @@ def analyze(name, size=1000):
     pm = np.isin(lbl, paper_ids)
     idx = ndimage.distance_transform_edt(~pm, return_distances=False, return_indices=True)
     full = lbl[idx[0], idx[1]]
-    inside = ndimage.binary_fill_holes(A) & A
+    inside = ndimage.binary_fill_holes(A) & A & ~text_m
     # paper edges are the heavy lines; thin ink lines are creases and must not split a flat sheet
     thick = ndimage.distance_transform_edt(ink) >= max(1.6, 1.25 * lw)
     edges = morphology.binary_dilation(thick, morphology.disk(max(1, lw))) & ink
@@ -339,9 +373,9 @@ def analyze(name, size=1000):
                                                                    if r.area >= 0.0004 * H * W]), morphology.disk(lw + 2))
         if rest.sum() > 20:
             papers.append(dict(rgb=[float(v) for v in rgbc], side=0.0, area=int(rest.sum()), small=True,
-                               polys=_trace(rest, 0.7, 0.7, 400 if base in CLEAN else 4, s)))   # CLEAN: no shadow blotches
+                               polys=_trace(rest, 0.7, 0.7, 400 if CL else 4, s)))   # CLEAN: no shadow blotches
     crease_lt = np.zeros_like(A)
-    if base in CLEAN:
+    if CL:
         # creases: not the halo of an ink line, not paper grain; redrawn as thin even lines
         cr = (crease | soft_crease) & ~morphology.binary_dilation(ink, morphology.disk(lw + 2))
         cr &= ndimage.binary_erosion(A, iterations=2 * lw)        # not the outer edge of the paper
@@ -381,10 +415,22 @@ def analyze(name, size=1000):
                     ink &= ~m_
         light_ = ndimage.binary_dilation(lt_, iterations=lw) & line_
         crease, soft_crease, crease_lt = line_ & ~light_, np.zeros_like(A), light_
+    if name in PAPER_SPECKS:                   # printed texture of the sheet read as ink dots: drop them
+        sheet_ = inside & ~ink
+        lab_i = measure.label(ink)
+        for r in measure.regionprops(lab_i):
+            if r.area > 40 * lw * lw:
+                continue
+            y0, x0, y1, x1 = r.bbox
+            y0, x0, y1, x1 = max(0, y0 - 4), max(0, x0 - 4), min(H, y1 + 4), min(W, x1 + 4)
+            m_ = lab_i[y0:y1, x0:x1] == r.label
+            ring = morphology.binary_dilation(m_, morphology.disk(2)) & ~m_
+            if (ring & sheet_[y0:y1, x0:x1]).sum() > 0.9 * ring.sum():
+                ink[y0:y1, x0:x1] &= ~m_
     d = dict(size=[W0, H0],
              crease_lt=_trace(crease_lt, 0.5, 0.5, 2, s),
              papers=papers,
-             ink=_trace(_grow_dots(ink, lw) if base in CLEAN else ink, 0.55, 0.45, 2, s),
+             ink=_trace(_grow_dots(ink, lw) if CL else ink, 0.55, 0.45, 2, s),
              crease=_trace(crease | soft_crease, 0.5, 0.5, 2, s),
              marks=_trace(marks, 0.6, 0.5, 2, s),
              sym=[p for q in sym for p in q],
@@ -492,7 +538,7 @@ def body(name, paper=None, final=False, box=(56, 116, 744, 764), palette=()):
                 base = shade(base, max(FLAP_MIN.get(name.rsplit('_', 1)[0], 0.78), min(1.18, 1 + 0.024 * (la[0] - ld[0]))))
         key_ = tuple(round(v, 2) for v in p['rgb'])
         ref = biggest[key_]                    # the largest sheet of this paper keeps its true colour
-        if p['small'] or nbig[key_] < 2 or p is ref or p['area'] < 0.25 * ref['area']:
+        if p['small'] or nbig[key_] < 2 or p is ref or p['area'] < 0.25 * ref['area'] or name.rsplit('_', 1)[0] in NO_SIDE_SHADE:
             f = 1.0                            # one flat sheet: no fold, no shading
         else:                                  # across a fold: the left face is lit, the right one in shade
             f = 1.09 if p['side'] < ref['side'] - 0.04 else 0.89 if p['side'] > ref['side'] + 0.04 else 1.0
@@ -501,7 +547,7 @@ def body(name, paper=None, final=False, box=(56, 116, 744, 764), palette=()):
                       f'stroke="{shade(base, 0.55)}" stroke-width="1.6" stroke-linejoin="round"/>')
         else:
             fills += f'<path d="{dd(p["polys"])}" fill="{shade(base, f)}" fill-rule="evenodd"/>'
-        if name.rsplit('_', 1)[0] in CLEAN and not p['small']:    # under-layer: small dropped slivers show paper, not ground
+        if (name.rsplit('_', 1)[0] in CLEAN or name in CLEAN) and not p['small']:    # under-layer: small dropped slivers show paper, not ground
             under += f'<path d="{dd(p["polys"])}" fill="none" stroke="{shade(base, f)}" stroke-width="9" stroke-linejoin="round"/>'
     if under:                                  # keep the under-layer inside the model's outline
         fills = (f'<clipPath id="{clip_id}"><path d="{dd(d["silhouette"])}"/></clipPath>'
@@ -509,7 +555,7 @@ def body(name, paper=None, final=False, box=(56, 116, 744, 764), palette=()):
     w_ink = max(0.5, 0.0016 * s * max(d['size']))       # thicken the traced ink a little
     ink = (f'<path d="{dd(d["ink"])}" fill="{INK}" stroke="{INK}" stroke-width="{w_ink:.2f}" '
            f'stroke-linejoin="round" fill-rule="evenodd"/>')
-    clean = name.rsplit('_', 1)[0] in CLEAN
+    clean = (name.rsplit('_', 1)[0] in CLEAN or name in CLEAN)
     crease = f'<path d="{dd(d["crease"])}" fill="#000000" fill-opacity="{0.42 if clean else 0.3}" fill-rule="evenodd"/>'
     if d.get('crease_lt'):                     # creases lighter than the paper stay light
         crease += f'<path d="{dd(d["crease_lt"])}" fill="#FFFFFF" fill-opacity="{0.92 if name.rsplit('_', 1)[0] in LIGHT_DASH else 0.6}" fill-rule="evenodd"/>'
