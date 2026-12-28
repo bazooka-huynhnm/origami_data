@@ -9,4 +9,4 @@ Text do model viết từ ảnh 512px, ngắn và mang tính tượng trưng, ch
 
 Bản `vi` là gốc; 6 ngôn ngữ còn lại được dịch máy từ `vi`. Các file `.md` vẫn chỉ có tiếng Việt.
 
-Trong `product` có 74 mẫu truyền thống (1559 bước) thêm sau: ảnh chép từ `redraw/<mẫu>/<mẫu>_step_NN.webp`, text mô tả hình vẽ lại, kể cả màu giấy.
+Trong `product` có 74 mẫu truyền thống (1559 bước) thêm sau: ảnh ở `images/product/<mẫu>_<bước>.webp`, bản vector ở `redraw/<mẫu>/svg/<mẫu>_step_NN.svg`, text mô tả hình vẽ lại, kể cả màu giấy.
