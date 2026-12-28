@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+<defs>
+  <!-- paper fibre: feTurbulence + feColorMatrix, ~10-20% -->
+  <filter id="tex" filterUnits="userSpaceOnUse" x="0" y="0" width="800" height="800" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="11" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.32 0 0 0 -0.15" result="dk"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.5 0 0 0 0.27" result="lt"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.05 0.9" numOctaves="2" seed="4" result="f"/>
+    <feColorMatrix in="f" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.3 0 0 0 -0.13" result="fib"/>
+    <feMerge result="grain"><feMergeNode in="dk"/><feMergeNode in="lt"/><feMergeNode in="fib"/></feMerge>
+    <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g2"/></feMerge>
+  </filter>
+  <!-- soft shadow where paper layers overlap -->
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feDropShadow dx="1.2" dy="2.2" stdDeviation="2.6" flood-color="#3A2A18" flood-opacity="0.22"/>
+  </filter>
+  <filter id="shs" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feDropShadow dx="0.6" dy="1.4" stdDeviation="2" flood-color="#2A1E10" flood-opacity="0.18"/>
+  </filter>
+  <filter id="blur8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs><rect width="800" height="800" fill="#FFFFFF"/><g filter="url(#tex)"><polygon points="541.4,344.8 636.5,502.7 597.2,509.7 537.0,478.0" fill="#E79EB3" stroke="#8F626F" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><polygon points="541.4,344.8 668.2,301.7 581.4,478.0" fill="#DB95A9" stroke="#885C69" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><polygon points="202.8,95.0 280.8,439.9 283.3,604.8 232.6,478.0" fill="#F4AABF" stroke="#976976" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><polygon points="280.8,431.1 541.4,344.8 657.4,705.0 283.3,669.5" fill="#ECA1B6" stroke="#926471" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><polygon points="281.4,433.6 334.1,414.6 334.1,672.0 284.0,668.2" fill="#DB95A9" stroke="#DB95A9" stroke-width="0.7" stroke-linejoin="round" /><polygon points="202.8,95.0 131.8,483.1 283.3,669.5" fill="#F3AABF" stroke="#976976" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><polygon points="202.8,97.5 245.3,439.9 282.7,667.0 207.2,573.1" fill="#ECA1B6" stroke="#ECA1B6" stroke-width="0.7" stroke-linejoin="round" /></g><path d="M651.0,164.3 C658.8,117.5 713.4,117.5 704.3,155.2 C697.8,182.5 670.5,178.6 678.3,148.7 C684.8,126.6 721.2,125.3 730.3,148.7" fill="none" stroke="#FFFDF8" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.8"/><path d="M651.0,164.3 C658.8,117.5 713.4,117.5 704.3,155.2 C697.8,182.5 670.5,178.6 678.3,148.7 C684.8,126.6 721.2,125.3 730.3,148.7" fill="none" stroke="#1E2433" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" /><polygon points="735.5,160.9 716.8,145.0 728.8,145.3 737.0,136.4" fill="#FFFDF8" stroke="#FFFDF8" stroke-width="5" stroke-linejoin="round" /><polygon points="735.5,160.9 716.8,145.0 728.8,145.3 737.0,136.4" fill="#1E2433" stroke="#1E2433" stroke-width="1.2" stroke-linejoin="round" /></svg>

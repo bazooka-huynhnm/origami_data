@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+<defs>
+  <!-- paper fibre: feTurbulence + feColorMatrix, ~10-20% -->
+  <filter id="tex" filterUnits="userSpaceOnUse" x="0" y="0" width="800" height="800" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="11" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.32 0 0 0 -0.15" result="dk"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.5 0 0 0 0.27" result="lt"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.05 0.9" numOctaves="2" seed="4" result="f"/>
+    <feColorMatrix in="f" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.3 0 0 0 -0.13" result="fib"/>
+    <feMerge result="grain"><feMergeNode in="dk"/><feMergeNode in="lt"/><feMergeNode in="fib"/></feMerge>
+    <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g2"/></feMerge>
+  </filter>
+  <!-- soft shadow where paper layers overlap -->
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feDropShadow dx="1.2" dy="2.2" stdDeviation="2.6" flood-color="#3A2A18" flood-opacity="0.22"/>
+  </filter>
+  <filter id="shs" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feDropShadow dx="0.6" dy="1.4" stdDeviation="2" flood-color="#2A1E10" flood-opacity="0.18"/>
+  </filter>
+  <filter id="blur8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs><rect width="800" height="800" fill="#FFFFFF"/><g filter="url(#tex)"><polygon points="400.1,107.1 607.0,192.9 692.9,400.1 607.1,607.0 399.9,692.9 193.0,607.1 107.1,399.9 192.9,193.0" fill="#D24D61" stroke="#82303C" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><polygon points="460.7,253.5 546.5,460.7 339.3,546.5 253.5,339.3" fill="#FFD65E" stroke="#9E853A" stroke-width="1.7" stroke-linejoin="round" /><polygon points="400.1,107.1 607.0,192.9 460.7,253.5 253.5,339.3 228.9,280.0" fill="#EA5E73" stroke="#913A47" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><polygon points="692.9,400.1 607.1,607.0 546.5,460.7 460.7,253.5 520.0,228.9" fill="#EA5E73" stroke="#913A47" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><polygon points="399.9,692.9 193.0,607.1 339.3,546.5 546.5,460.7 571.1,520.0" fill="#EA5E73" stroke="#913A47" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><polygon points="107.1,399.9 192.9,193.0 253.5,339.3 339.3,546.5 280.0,571.1" fill="#EA5E73" stroke="#913A47" stroke-width="1.7" stroke-linejoin="round" filter="url(#sh)"/><line x1="400.0" y1="328.0" x2="400.0" y2="280.0" stroke="#665626" stroke-width="2.4" stroke-linecap="round" /><line x1="472.0" y1="400.0" x2="520.0" y2="400.0" stroke="#665626" stroke-width="2.4" stroke-linecap="round" /><line x1="400.0" y1="472.0" x2="400.0" y2="520.0" stroke="#665626" stroke-width="2.4" stroke-linecap="round" /><line x1="328.0" y1="400.0" x2="280.0" y2="400.0" stroke="#665626" stroke-width="2.4" stroke-linecap="round" /><path d="M400.0,332.0 Q416.0,360.0 448.0,352.0 Q440.0,384.0 468.0,400.0 Q440.0,416.0 448.0,448.0 Q416.0,440.0 400.0,468.0 Q384.0,440.0 352.0,448.0 Q360.0,416.0 332.0,400.0 Q360.0,384.0 352.0,352.0 Q384.0,360.0 400.0,332.0 Z" fill="#CCAB4B" stroke="#7E6A2E" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" filter="url(#sh)"/><path d="M400.0,332.0 Q416.0,360.0 448.0,352.0 Q440.0,384.0 468.0,400.0 Q464.0,372.0 454.0,342.0 Q424.0,340.0 400.0,332.0 Z" fill="#FFE086" stroke="#9E8B53" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" filter="url(#sh)"/><path d="M468.0,400.0 Q440.0,416.0 448.0,448.0 Q416.0,440.0 400.0,468.0 Q428.0,464.0 458.0,454.0 Q460.0,424.0 468.0,400.0 Z" fill="#FFE086" stroke="#9E8B53" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" filter="url(#sh)"/><path d="M400.0,468.0 Q384.0,440.0 352.0,448.0 Q360.0,416.0 332.0,400.0 Q336.0,428.0 346.0,458.0 Q376.0,460.0 400.0,468.0 Z" fill="#FFE086" stroke="#9E8B53" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" filter="url(#sh)"/><path d="M332.0,400.0 Q360.0,384.0 352.0,352.0 Q384.0,360.0 400.0,332.0 Q372.0,336.0 342.0,346.0 Q340.0,376.0 332.0,400.0 Z" fill="#FFE086" stroke="#9E8B53" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" filter="url(#sh)"/></g></svg>
