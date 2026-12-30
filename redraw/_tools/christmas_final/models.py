@@ -374,5 +374,44 @@ def star_box():
     p.goldline(A, B_, C, D, w=4, close=True)
     return p
 
+def easy_origami_packaging_box():
+    """shown as "Gift Box" in the app"""
+    p = Pic('#FFFFFF', 600); G, N, R = '#6FC4A0', '#2C6A80', '#D3202F'
+    A, B_, C, D = (267, 314), (621, 275), (521, 172), (197, 219)   # mouth
+    f = [A, B_, (616, 592), (291, 641)]; s = [(259, 317), A, (291, 641), (252, 507)]
+    p.begin(); p.face([(519, 158), (680, 309), B_], G, .12); p.end(1)
+    p.begin(); p.face([D, C, B_, A], N, -.42); p.face([C, B_, (521, 283)], N, -.68); p.end(1)
+    p.begin(); p.face(s, G, -.42); p.ribbon(s, 'v', '#A81A28', .44, .58)
+    p.face(f, G, .1); p.crease((291, 641), (449, 462), op=.35); p.crease((616, 592), (449, 462), op=.35)
+    p.ribbon(f, 'v', R, .44, .58); p.end(3)
+    p.begin(); p.face([A, B_, (449, 446)], N, .12); p.goldline((272, 318), (449, 446), (617, 280), w=4); p.end(2)
+    p.begin(); p.face([(185, 203), (120, 387), A], G, .3); p.end(2)
+    h = 'M449,505C420,480 400,456 402,434C405,410 436,406 449,432C462,406 493,410 496,434C498,456 478,480 449,505Z'
+    p.begin(); p.out(f'<path d="{h}" fill="#F3C24B"/><path d="M449,432C462,406 493,410 496,434C498,456 478,480 449,505Z" fill="#DDA63A"/><path d="{h}" fill="none" stroke="#8A5A12" stroke-width="1.8" opacity=".75"/>'); p.end(2)
+    return p
+
+def easy_origami_fir_tree():
+    p = Pic('#FFFFFF', 620); G, c = '#2FA35F', 400
+    p.begin(); q = [(300, 520), (c, 520), (c, 655), (354, 655)]
+    p.face(q, G, -.2); p.face(mir(q, c), G, -.45); p.end(1)
+    p.begin(); T = (c, 146); p.face([T, (c, 526), (242, 526)], G, .1); p.face([T, (558, 526), (c, 526)], G, -.2); p.end(3)
+    X = lambda y, f: c+(y-146)*.4158*f
+    for y0, dr in ((262, 22), (352, 30), (444, 36)):   # red paper garland
+        a, b = (X(y0, -1), y0), (X(y0+16, 1), y0+16); m = mid(a, b)
+        d = f'M{a[0]:.1f},{a[1]}Q{m[0]:.1f},{m[1]+dr*2:.1f} {b[0]:.1f},{b[1]}V{b[1]+9}Q{m[0]:.1f},{m[1]+dr*2+11:.1f} {a[0]:.1f},{a[1]+9}Z'
+        p.begin(); p.out(f'<path d="{d}" fill="#D3202F" stroke="#7A1020" stroke-width="1"/>'); p.end(1)
+    for (x, y), k in zip([(386, 236), (418, 330), (366, 338), (346, 428), (404, 428), (452, 436), (296, 503), (358, 507), (440, 509), (506, 505)], ['#F4B942', '#F27AB0', '#4C8FD6', '#F4B942', '#FFFFFF', '#4C8FD6', '#F27AB0', '#4C8FD6', '#F4B942', '#FFFFFF']): p.ball(x, y, 13, k, cap=True)
+    p.raw('<g filter="url(#sh2)">'+star(c, 142, 34, '#F6BE36')+star(c, 139.5, 18, '#FFE9A0')+'</g>', [(c, 108)])
+    p.bow(c, 588, .85, GOLD)
+    return p
+
+def easy_4_point_star():
+    p = Pic('#FFFFFF', 630); c = (400, 400)
+    p.goldline((400, 92), (400, 122), w=4); p.out('<circle cx="400" cy="80" r="12" fill="none" stroke="#DDA63A" stroke-width="5"/>'); p.pts.append((400, 66))
+    _nstar(p, 4, 282, 142, ['#F6C93A'], c)
+    _nstar(p, 4, 112, 48, ['#D3202F'], c, sh=2)
+    p.ball(400, 400, 14, '#F6C93A')
+    return p
+
 ALL = [angel, box, box_shallow_lid, candle, candy_box, christmas_envelope, christmas_snowflake, christmas_stocking, christmas_tree, crystal_ornament, dove, five_pointed_star, four_pointed_star,
-       heart_with_wings, kusudama_chrysanthemum, kusudama_sonobe_star, lucky_star, paper_envelope, santa, santa_hat, six_pointed_star, star_box]
+       heart_with_wings, kusudama_chrysanthemum, kusudama_sonobe_star, lucky_star, paper_envelope, santa, santa_hat, six_pointed_star, star_box, easy_origami_packaging_box, easy_origami_fir_tree, easy_4_point_star]
